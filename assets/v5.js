@@ -407,7 +407,7 @@ document.querySelectorAll('[data-print]').forEach(function(btn){
   });
 });
 document.querySelectorAll('[data-qr]').forEach(function(el){
-  var s=document.createElement('script');s.src='/assets/qrcode.min.js?v=5.5';
+  var s=document.createElement('script');s.src='/assets/qrcode.min.js?v=5.6';
   s.onload=function(){try{new QRCode(el,{text:el.getAttribute('data-qr'),width:132,height:132});}catch(e){}};
   document.head.appendChild(s);
 });
@@ -549,7 +549,7 @@ if(game){
   }
   function connect(code,role,nick){
     roomCode=code;
-    var s=document.createElement('script');s.src='/assets/supabase.min.js?v=5.5';
+    var s=document.createElement('script');s.src='/assets/supabase.min.js?v=5.6';
     s.onload=function(){
       try{
         var sb=window.supabase.createClient(SB_URL,SB_KEY);
@@ -585,7 +585,7 @@ if(game){
     document.querySelector('[data-room-code]').textContent=code;
     var a=document.querySelector('[data-room-link]');a.href=link;a.textContent=link;
     var qr=document.querySelector('[data-room-qr]');qr.innerHTML='';
-    var s=document.createElement('script');s.src='/assets/qrcode.min.js?v=5.5';
+    var s=document.createElement('script');s.src='/assets/qrcode.min.js?v=5.6';
     s.onload=function(){try{new QRCode(qr,{text:link,width:320,height:320});}catch(e){}};
     document.head.appendChild(s);
     try{localStorage.setItem('pde_sala_'+code,JSON.stringify({materia:materia,mode:mode,expira:Date.now()+2*60*60*1000}));}catch(e){}
@@ -689,5 +689,19 @@ if(game){
     a.download='relatorio-professor.csv';document.body.appendChild(a);a.click();a.remove();
   });
 })();
+
+
+// Seletor aluno/professor/responsável na home
+document.querySelectorAll('[data-audience]').forEach(function(btn){
+  btn.addEventListener('click',function(){
+    document.querySelectorAll('[data-audience]').forEach(function(b){b.setAttribute('aria-pressed',String(b===btn));});
+    var note=document.querySelector('[data-audience-note]');
+    var msgs={
+      aluno:'Aluno: escolha a matéria, assista à aula em giz e pratique com quiz e flashcards — sem precisar de conta.',
+      professor:'Professor: abra o painel, projete a aula em modo sala, crie a sala ao vivo com QR e exporte o relatório.',
+      responsavel:'Responsável: acompanhe as matérias por etapa, a aula da semana e o progresso salvo — privacidade mínima, sem ranking público.'};
+    if(note)note.textContent=msgs[btn.getAttribute('data-audience')];
+  });
+});
 
 })();
