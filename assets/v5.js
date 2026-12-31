@@ -407,7 +407,7 @@ document.querySelectorAll('[data-print]').forEach(function(btn){
   });
 });
 document.querySelectorAll('[data-qr]').forEach(function(el){
-  var s=document.createElement('script');s.src='/assets/qrcode.min.js?v=5.4';
+  var s=document.createElement('script');s.src='/assets/qrcode.min.js?v=5.5';
   s.onload=function(){try{new QRCode(el,{text:el.getAttribute('data-qr'),width:132,height:132});}catch(e){}};
   document.head.appendChild(s);
 });
@@ -549,7 +549,7 @@ if(game){
   }
   function connect(code,role,nick){
     roomCode=code;
-    var s=document.createElement('script');s.src='/assets/supabase.min.js?v=5.4';
+    var s=document.createElement('script');s.src='/assets/supabase.min.js?v=5.5';
     s.onload=function(){
       try{
         var sb=window.supabase.createClient(SB_URL,SB_KEY);
@@ -585,7 +585,7 @@ if(game){
     document.querySelector('[data-room-code]').textContent=code;
     var a=document.querySelector('[data-room-link]');a.href=link;a.textContent=link;
     var qr=document.querySelector('[data-room-qr]');qr.innerHTML='';
-    var s=document.createElement('script');s.src='/assets/qrcode.min.js?v=5.4';
+    var s=document.createElement('script');s.src='/assets/qrcode.min.js?v=5.5';
     s.onload=function(){try{new QRCode(qr,{text:link,width:320,height:320});}catch(e){}};
     document.head.appendChild(s);
     try{localStorage.setItem('pde_sala_'+code,JSON.stringify({materia:materia,mode:mode,expira:Date.now()+2*60*60*1000}));}catch(e){}
@@ -636,6 +636,57 @@ if(game){
     document.body.classList.add('projection');
     if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(function(){});
     var board=document.querySelector('[data-scoreboard]');if(board)board.scrollIntoView();
+  });
+})();
+
+
+// Painel do professor: desempenho, diagnóstico, banco, missões, planejador
+(function(){
+  var panel=document.querySelector('[data-teacher-panel]');
+  if(!panel)return;
+  var quiz=progress.quiz||{},saved=progress.saved||{},srs=progress.srs||{};
+  var done=Object.keys(quiz),right=done.filter(function(k){return quiz[k].correct;});
+  var wrong=done.filter(function(k){return !quiz[k].correct;});
+  var due=Object.keys(srs).filter(function(k){return srs[k].due&&srs[k].due<=Date.now();}).length;
+  panel.innerHTML='<div class="practice">'
+    +'<article><span class="ic">📝</span><b>'+done.length+' quizzes feitos</b><p>'+right.length+' certos neste aparelho.</p></article>'
+    +'<article><span class="ic">🎯</span><b>'+(done.length?Math.round(right.length/done.length*100):0)+'% de acerto</b><p>Diagnóstico rápido do aparelho/projetor.</p></article>'
+    +'<article><span class="ic">🃏</span><b>'+Object.keys(saved).length+' flashcards salvos</b><p>'+due+' pra revisar hoje.</p></article>'
+    +'<article><span class="ic">⭐</span><b>'+(progress.pontos||0)+' pontos</b><p>Gamificação sem punição.</p></article></div>'
+    +(wrong.length?'<p style="margin-top:14px"><b>Ensinar de novo:</b> '+wrong.join(', ')+' — volte à explicação e ao exemplo resolvido dessas matérias.</p>'
+      :'<p style="margin-top:14px">Nenhum erro registrado ainda. Faça um diagnóstico com o quiz de cada matéria ou uma rodada do jogo de equipes.</p>');
+  var missions=document.querySelector('[data-missions]');
+  if(missions){
+    var ms=[['Primeiro quiz',done.length>=1],['5 flashcards salvos',Object.keys(saved).length>=5],
+      ['Revisão em dia',due===0&&Object.keys(srs).length>0],['50 pontos',(progress.pontos||0)>=50]];
+    missions.innerHTML=ms.map(function(m){return '<p>'+(m[1]?'✓':'○')+' <b>'+m[0]+'</b>'+(m[1]?' — conquista desbloqueada':' — missão aberta')+'</p>';}).join('');
+  }
+  var bankEl=document.querySelector('[data-bank]'),bank=[];
+  try{bank=JSON.parse(document.getElementById('bank-data').textContent);}catch(e){}
+  function renderBank(f){
+    var items=bank.filter(function(b){return !f||b.dificuldade===f;}).slice(0,30);
+    bankEl.innerHTML='<p class="note">'+bank.length+' itens no banco (mostrando '+items.length+').</p>'
+      +items.map(function(b){return '<article class="unit"><span class="tag">'+b.dificuldade+'</span><b>'+b.materia+'</b> <span class="codebadge">'+b.bncc+'</span><p>'+b.pergunta+'</p></article>';}).join('');
+  }
+  var bf=document.getElementById('bank-filter');
+  if(bf){bf.addEventListener('change',function(){renderBank(bf.value);});renderBank('');}
+  var plan=document.querySelector('[data-plan]'),ps=document.getElementById('plan-subject');
+  function renderPlan(){
+    var name=ps.options[ps.selectedIndex].textContent;
+    plan.innerHTML='<ol style="margin:12px 0 0 20px;display:grid;gap:8px">'
+      +'<li><b>Abertura:</b> pergunta inicial da aula da semana de '+name+'.</li>'
+      +'<li><b>Vídeo + pausa</b> para previsão da turma.</li>'
+      +'<li><b>Resumo → exemplo resolvido → erro comum</b> na página da matéria.</li>'
+      +'<li><b>Prática:</b> quiz com feedback e flashcards salvos.</li>'
+      +'<li><b>Equipes:</b> rodada no <a href="/sala/?materia='+ps.value+'">jogo de equipes</a> com meta coletiva.</li>'
+      +'<li><b>Fechamento:</b> check de saída e QR para rever em casa.</li></ol>';
+  }
+  if(ps){ps.addEventListener('change',renderPlan);renderPlan();}
+  var exp=document.querySelector('[data-export-report]');
+  if(exp)exp.addEventListener('click',function(){
+    var rows=[['materia','quiz_correto','quando']].concat(done.map(function(k){return [k,quiz[k].correct?'sim':'nao',new Date(quiz[k].ts).toISOString()];}));
+    var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.map(function(r){return r.join(';');}).join('\n')],{type:'text/csv'}));
+    a.download='relatorio-professor.csv';document.body.appendChild(a);a.click();a.remove();
   });
 })();
 
