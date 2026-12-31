@@ -148,3 +148,30 @@ section[id],h2[id]{scroll-margin-top:24px}
 [hidden]{display:none!important}
 .brand{flex:none}.brand small{white-space:nowrap}
 @media(max-width:640px){nav.main a{padding:8px 9px;font-size:12px}.top{gap:8px;padding:10px}}
+.classbar{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
+details.roteiro,details.gabarito{border:1.5px solid var(--line);border-radius:16px;padding:14px 16px;margin-top:14px;background:#fbfdfb}
+details.roteiro summary,details.gabarito summary{font-weight:800;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+details.roteiro ol{margin:10px 0 0 20px;display:grid;gap:8px}
+.codebadge{background:var(--dark);color:var(--yel);font-size:12px;padding:4px 10px;border-radius:99px}
+.qrbox{display:flex;gap:16px;align-items:center;margin-top:14px;flex-wrap:wrap}
+.scoreboard{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
+.team{border:2px solid var(--line);border-radius:16px;padding:12px 16px;font-weight:800;min-width:130px}
+.team b{font-size:26px;display:block}
+.stage{border:2px solid var(--primary,#14532d);border-radius:20px;padding:20px;margin-top:14px}
+.stage h3{font-size:24px;margin-bottom:12px}
+.stage .opt{width:100%;text-align:left;font:inherit}
+.matchgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:10px}
+.matchgrid button{min-height:64px;border-radius:14px;border:2px solid var(--primary,#14532d);background:#fff;font:inherit;font-weight:700;padding:12px;cursor:pointer;overflow-wrap:anywhere}
+.matchgrid button[aria-pressed=true]{background:var(--yel)}
+.matchgrid button.done{background:#dcfce7;border-color:#15803d}
+body.projection{background:#fff!important}
+body.projection .decor,body.projection .top,body.projection footer,body.projection .tools{display:none!important}
+body.projection .box{box-shadow:none;max-width:1100px;font-size:22px}
+body.projection .lead,body.projection .box p{font-size:22px;max-width:none}
+body.projection .box h1{font-size:64px}body.projection .box h2{font-size:40px}
+@media print{
+ body{background:#fff!important}.decor,.top,footer,.classbar,.tools,.levelbar{display:none!important}
+ .box{box-shadow:none;max-width:none}
+ body.print-aluno .gabarito,body.print-aluno .roteiro{display:none!important}
+ a{text-decoration:none;color:#000}
+}

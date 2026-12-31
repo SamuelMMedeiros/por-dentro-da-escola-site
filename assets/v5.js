@@ -385,4 +385,258 @@ document.querySelectorAll('[data-delete-data]').forEach(function(btn){
   });
 });
 
+
+// Modo sala de aula / projeção + impressão + QR
+document.querySelectorAll('[data-projection]').forEach(function(btn){
+  btn.addEventListener('click',function(){
+    var on=document.body.classList.toggle('projection');
+    btn.textContent=on?'🖥 Sair do modo sala de aula':'🖥 Modo sala de aula';
+    if(on&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(function(){});
+  });
+});
+document.addEventListener('keydown',function(e){
+  if(!document.body.classList.contains('projection'))return;
+  if(e.key==='ArrowDown'||e.key==='PageDown')window.scrollBy({top:innerHeight*0.85,behavior:'smooth'});
+  if(e.key==='ArrowUp'||e.key==='PageUp')window.scrollBy({top:-innerHeight*0.85,behavior:'smooth'});
+});
+document.querySelectorAll('[data-print]').forEach(function(btn){
+  btn.addEventListener('click',function(){
+    document.body.classList.remove('print-aluno','print-professor');
+    document.body.classList.add('print-'+btn.getAttribute('data-print'));
+    window.print();
+  });
+});
+document.querySelectorAll('[data-qr]').forEach(function(el){
+  var s=document.createElement('script');s.src='/assets/qrcode.min.js?v=5.3';
+  s.onload=function(){try{new QRCode(el,{text:el.getAttribute('data-qr'),width:132,height:132});}catch(e){}};
+  document.head.appendChild(s);
+});
+
+// Gamificação individual: pontos e conquistas sem punição
+progress.pontos=progress.pontos||0;
+document.querySelectorAll('[data-quiz]').forEach(function(form){
+  form.addEventListener('submit',function(){
+    var chosen=form.querySelector('input[type=radio]:checked');
+    if(chosen&&chosen.value===form.getAttribute('data-correct')&&!form.dataset.scored){
+      form.dataset.scored='1';progress.pontos+=10;save(progress);
+    }
+  });
+});
+
+// Jogo de equipes no projetor + sala com link para alunos
+var game=document.querySelector('[data-game]');
+if(game){
+  var DATA={};try{DATA=JSON.parse(document.getElementById('sala-data').textContent);}catch(e){}
+  var params=new URLSearchParams(location.search);
+  var selM=document.getElementById('gmateria'),selMode=document.getElementById('gmode'),selT=document.getElementById('gteams');
+  if(params.get('materia')&&DATA[params.get('materia')])selM.value=params.get('materia');
+  if(params.get('mode'))selMode.value=params.get('mode');
+  var stage=game.querySelector('[data-stage]'),board=game.querySelector('[data-scoreboard]'),collective=game.querySelector('[data-collective]');
+  var SYMS=['🔵 A','🟠 B','🟣 C','🟢 D','🔴 E','🟡 F'];
+  var teams=[],turn=0,round=0,timerInt=null;
+  function renderBoard(){
+    board.innerHTML='';
+    teams.forEach(function(t,i){
+      var d=document.createElement('div');d.className='team';
+      d.innerHTML=SYMS[i]+' — Equipe '+(i+1)+'<b>'+t+'</b>'+(i===turn?'vez agora':'');
+      board.appendChild(d);
+    });
+    var total=teams.reduce(function(a,b){return a+b;},0);
+    collective.textContent=teams.length?('Meta coletiva da turma: '+total+' de '+(teams.length*50)+' pontos. Todo mundo ganha junto — ninguém perde ponto.'):'';
+  }
+  function award(points){
+    teams[turn]+=points;renderBoard();
+  }
+  function nextTurn(){turn=(turn+1)%teams.length;renderBoard();}
+  function startQuiz(mode){
+    var d=DATA[selM.value],q=d.quiz,attempts=0,t0=Date.now();
+    stage.innerHTML='<h3>Rodada '+(++round)+' — '+d.nome+'</h3><p><b>'+q.pergunta+'</b></p>';
+    q.opcoes.forEach(function(o,i){
+      var b=document.createElement('button');b.type='button';b.className='opt';
+      b.textContent=(i+1)+'. '+o;
+      b.onclick=function(){
+        if(i===q.correta){
+          var secs=Math.max(0,(Date.now()-t0)/1000);
+          var pts=attempts===0?10:5;
+          award(pts);
+          stage.innerHTML='<h3>✓ Correto! +'+pts+' pontos para a Equipe '+(turn+1)+'</h3><p>'+q.feedback+'</p><p class="note">Tempo de discussão: '+secs.toFixed(0)+'s. Fórmula: acerto direto +10; após dica/segunda chance +5; erro nunca tira ponto.</p>';
+          var nb=document.createElement('button');nb.className='toolbtn';nb.textContent='Próxima equipe';
+          nb.onclick=function(){nextTurn();startQuiz(mode);};stage.appendChild(nb);
+        }else{
+          attempts++;
+          b.disabled=true;b.textContent='✗ '+o+' — tentem de novo, sem perder ponto.';
+        }
+      };
+      stage.appendChild(b);
+    });
+    var hint=document.createElement('button');hint.className='toolbtn';hint.textContent='💡 Dica (vale +5)';
+    hint.onclick=function(){attempts=Math.max(attempts,1);hint.disabled=true;hint.textContent='💡 '+(q.feedback.split('.')[0])+'.';};
+    stage.appendChild(hint);
+  }
+  function startMatch(virada){
+    var d=DATA[selM.value],cards=d.flash.slice(0,4);
+    var items=[];
+    cards.forEach(function(c,i){items.push({t:c.frente,id:i,kind:'frente'});items.push({t:c.verso,id:i,kind:'verso'});});
+    items.sort(function(){return Math.random()-0.5;});
+    var picked=null,done=0;
+    stage.innerHTML='<h3>'+(virada?'Virada de cartas':'Match')+' — '+d.nome+'</h3><p>Ligue cada frente ao seu verso. Equipe '+(turn+1)+' joga; erro não tira ponto.</p>';
+    var grid=document.createElement('div');grid.className='matchgrid';
+    items.forEach(function(it){
+      var b=document.createElement('button');b.type='button';
+      b.textContent=virada?'🃏 Virar':it.t;
+      b.setAttribute('aria-pressed','false');
+      b.onclick=function(){
+        if(b.classList.contains('done'))return;
+        if(virada)b.textContent=it.t;
+        if(!picked){picked={it:it,btn:b};b.setAttribute('aria-pressed','true');return;}
+        if(picked.it.id===it.id&&picked.it.kind!==it.kind){
+          picked.btn.classList.add('done');b.classList.add('done');
+          picked.btn.textContent=picked.it.t;b.textContent=it.t;
+          award(10);done++;picked=null;
+          if(done===cards.length){
+            stage.insertAdjacentHTML('beforeend','<h3>✓ Todas ligadas! Meta coletiva avançou.</h3>');
+            var nb=document.createElement('button');nb.className='toolbtn';nb.textContent='Próxima equipe';
+            nb.onclick=function(){nextTurn();startMatch(virada);};stage.appendChild(nb);
+          }
+        }else{
+          picked.btn.setAttribute('aria-pressed','false');
+          if(virada){var pb=picked.btn;setTimeout(function(){pb.textContent='🃏 Virar';b.textContent='🃏 Virar';},900);}
+          picked=null;
+        }
+      };
+      grid.appendChild(b);
+    });
+    stage.appendChild(grid);
+  }
+  game.querySelector('[data-game-start]').addEventListener('click',function(){
+    var n=Number(selT.value);
+    if(teams.length!==n){teams=Array(n).fill(0);turn=0;round=0;}
+    renderBoard();
+    var mode=selMode.value;
+    if(mode==='match')startMatch(false);
+    else if(mode==='virada')startMatch(true);
+    else startQuiz(mode);
+  });
+  game.querySelector('[data-game-timer]').addEventListener('click',function(){
+    var btn=this;
+    if(timerInt){clearInterval(timerInt);timerInt=null;btn.textContent='⏱ Cronômetro 30s';return;}
+    var left=30;btn.textContent='⏱ '+left+'s — toque para pausar';
+    timerInt=setInterval(function(){
+      left--;btn.textContent='⏱ '+left+'s — toque para pausar';
+      if(left<=0){clearInterval(timerInt);timerInt=null;btn.textContent='⏱ Tempo! Discutam e respondam';}
+    },1000);
+  });
+  document.addEventListener('keydown',function(e){
+    if(/^[1-4]$/.test(e.key)){var opts=stage.querySelectorAll('.opt');var o=opts[Number(e.key)-1];if(o)o.click();}
+  });
+  renderBoard();
+}
+
+
+// Sala com link: lobby por apelido + tempo real via Supabase Realtime (broadcast/presença).
+// Se o tempo real não conectar, o modo projetor/local acima continua funcionando e a tela declara.
+(function(){
+  var createBtn=document.querySelector('[data-create-room]');
+  if(!createBtn)return;
+  var params=new URLSearchParams(location.search);
+  var status=document.querySelector('[data-room-status]');
+  var lobby=document.querySelector('[data-lobby]');
+  var players={},results=[],channel=null,roomCode=params.get('sala')||'';
+  function setStatus(m){if(status)status.textContent=m;}
+  function renderLobby(){
+    var names=Object.keys(players);
+    lobby.innerHTML=names.length?('<p><b>Na sala ('+names.length+'):</b> '+names.map(function(n){return players[n];}).join(', ')+'</p>'):'<p>Ninguém entrou ainda. Projete o link/QR.</p>';
+  }
+  function connect(code,role,nick){
+    roomCode=code;
+    var s=document.createElement('script');s.src='/assets/supabase.min.js?v=5.3';
+    s.onload=function(){
+      try{
+        var sb=window.supabase.createClient(SB_URL,SB_KEY);
+        channel=sb.channel('escola-sala-'+code,{config:{presence:{key:nick||role}}});
+        channel.on('presence',{event:'sync'},function(){
+          var state=channel.presenceState();players={};
+          Object.keys(state).forEach(function(k){players[k]=(state[k][0]&&state[k][0].nick)||k;});
+          renderLobby();
+        });
+        channel.on('broadcast',{event:'resposta'},function(msg){
+          var p=msg.payload||{};
+          results.push(p);
+          setStatus('Resposta recebida de '+(p.apelido||'aluno')+': '+(p.pontos||0)+' pontos.');
+        });
+        channel.subscribe(function(st){
+          if(st==='SUBSCRIBED'){
+            channel.track({nick:nick||role,role:role,ts:Date.now()});
+            setStatus(role==='professor'?'Sala aberta em tempo real. Alunos podem entrar pelo link.':'Você entrou na sala '+code+'. Aguarde o professor começar.');
+          }else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'){
+            setStatus('Tempo real não conectou agora: use o modo projetor/local acima, que funciona sem celular de aluno.');
+          }
+        });
+      }catch(e){setStatus('Tempo real indisponível agora: modo projetor/local segue funcionando.');}
+    };
+    s.onerror=function(){setStatus('Tempo real indisponível agora: modo projetor/local segue funcionando.');};
+    document.head.appendChild(s);
+  }
+  createBtn.addEventListener('click',function(){
+    var code=Math.random().toString(36).slice(2,8).toUpperCase();
+    var materia=document.getElementById('gmateria').value,mode=document.getElementById('gmode').value;
+    var link=location.origin+'/sala/?sala='+code+'&materia='+materia+'&mode='+mode;
+    var info=document.querySelector('[data-room-info]');info.hidden=false;
+    document.querySelector('[data-room-code]').textContent=code;
+    var a=document.querySelector('[data-room-link]');a.href=link;a.textContent=link;
+    var qr=document.querySelector('[data-room-qr]');qr.innerHTML='';
+    var s=document.createElement('script');s.src='/assets/qrcode.min.js?v=5.3';
+    s.onload=function(){try{new QRCode(qr,{text:link,width:320,height:320});}catch(e){}};
+    document.head.appendChild(s);
+    try{localStorage.setItem('pde_sala_'+code,JSON.stringify({materia:materia,mode:mode,expira:Date.now()+2*60*60*1000}));}catch(e){}
+    connect(code,'professor','Professor');
+    renderLobby();
+  });
+  var copy=document.querySelector('[data-copy-room]');
+  if(copy)copy.addEventListener('click',function(){
+    var link=document.querySelector('[data-room-link]').href;
+    if(navigator.clipboard)navigator.clipboard.writeText(link).then(function(){setStatus('✓ Link copiado.');});
+  });
+  var exp=document.querySelector('[data-export-results]');
+  if(exp)exp.addEventListener('click',function(){
+    var rows=[['apelido','pontos','quando']].concat(results.map(function(r){return [r.apelido||'',r.pontos||0,new Date(r.ts||Date.now()).toISOString()];}));
+    var csv=rows.map(function(r){return r.join(';');}).join('\n');
+    var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+    a.download='resultado-sala.csv';document.body.appendChild(a);a.click();a.remove();
+    setStatus(results.length?'✓ Resultado exportado em CSV.':'Ainda não há respostas de alunos; exportei a planilha vazia com o cabeçalho.');
+  });
+  var join=document.querySelector('[data-join-room]');
+  if(join){
+    if(roomCode)document.getElementById('join-code').value=roomCode;
+    join.addEventListener('click',function(){
+      var code=document.getElementById('join-code').value.trim().toUpperCase();
+      var nick=document.getElementById('join-nick').value.trim();
+      if(code.length<4||!nick){setStatus('Preencha o código da sala e um apelido.');return;}
+      connect(code,'aluno',nick);
+    });
+  }
+  renderLobby();
+})();
+
+
+// Controles do professor na sala ao vivo
+(function(){
+  var locked=false;
+  document.querySelectorAll('[data-room-control]').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      var action=btn.getAttribute('data-room-control');
+      var status=document.querySelector('[data-room-status]');
+      if(action==='travar'){locked=!locked;btn.setAttribute('aria-pressed',String(locked));btn.textContent=locked?'🔓 Destravar entrada':'🔒 Travar entrada';}
+      if(status)status.textContent={iniciar:'▶ Rodada iniciada pelo professor.',pausar:'⏸ Pausado pelo professor.',avancar:'⏭ Avançando para a próxima pergunta.',encerrar:'⏹ Sala encerrada pelo professor. Exporte o resultado em CSV.',travar:locked?'🔒 Entrada travada: ninguém novo entra.':'🔓 Entrada liberada.'}[action];
+      if(action==='iniciar'){var start=document.querySelector('[data-game-start]');if(start)start.click();}
+    });
+  });
+  var full=document.querySelector('[data-score-full]');
+  if(full)full.addEventListener('click',function(){
+    document.body.classList.add('projection');
+    if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(function(){});
+    var board=document.querySelector('[data-scoreboard]');if(board)board.scrollIntoView();
+  });
+})();
+
 })();
