@@ -1,4 +1,4 @@
-// Por Dentro da Escola v5.2 — busca, progresso local, quiz formativo, flashcards SRS e facade de vídeo.
+// Por Dentro da Escola v5.7 — busca, progresso local, quiz formativo, flashcards SRS e facade de vídeo.
 // Sem requisição externa antes do clique no vídeo. Progresso só neste aparelho (localStorage com try/catch).
 (function(){
 'use strict';
@@ -12,6 +12,52 @@ function save(d){
 }
 var progress=load();
 function norm(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){});});}
+// Salvamento por link sem login: progresso vai no #estado= do link (nada sai para servidor)
+function stateToLink(){
+  var raw=JSON.stringify(progress);
+  var b64=btoa(unescape(encodeURIComponent(raw))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  return location.origin+location.pathname+'#estado='+b64;
+}
+(function(){
+  var m=location.hash.match(/estado=([A-Za-z0-9_-]+)/);
+  if(m){
+    try{
+      var d=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')))));
+      if(d&&typeof d==='object'&&typeof d.quiz==='object'&&typeof d.srs==='object'){
+        progress={v:1,last:d.last||null,quiz:d.quiz||{},srs:d.srs||{},saved:d.saved||{},pontos:d.pontos||0};
+        save(progress);
+        history.replaceState(null,'',location.pathname+location.search);
+        var fb=document.querySelector('[data-progress-feedback]');
+        if(fb)fb.textContent='✓ Progresso carregado do link, sem login.';
+      }
+    }catch(e){}
+  }
+  document.querySelectorAll('[data-copy-state-link]').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      var link=stateToLink(),fb=document.querySelector('[data-progress-feedback]');
+      if(link.length>6000){if(fb)fb.textContent='Seu progresso ficou grande demais para caber num link. Use Exportar progresso em arquivo.';return;}
+      function done(){if(fb)fb.textContent='✓ Link do progresso copiado. Guarde em lugar seguro: quem tiver o link vê esse progresso.';}
+      if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(link).then(done,function(){prompt('Copie o link do seu progresso:',link);});
+      else prompt('Copie o link do seu progresso:',link);
+    });
+  });
+})();
+// Ouvir o resumo (texto do giz no DOM) com a voz do aparelho
+document.querySelectorAll('[data-listen-summary]').forEach(function(btn){
+  var stop=document.querySelector('[data-stop-listen]');
+  btn.addEventListener('click',function(){
+    var box=document.querySelector('[data-summary-text]');
+    if(!box||!('speechSynthesis' in window)){btn.textContent='🔊 Voz não disponível neste aparelho — o resumo escrito está logo abaixo.';return;}
+    speechSynthesis.cancel();
+    var u=new SpeechSynthesisUtterance(box.textContent.trim());
+    u.lang='pt-BR';u.rate=0.98;
+    u.onend=u.onerror=function(){if(stop)stop.hidden=true;};
+    speechSynthesis.speak(u);
+    if(stop)stop.hidden=false;
+  });
+  if(stop)stop.addEventListener('click',function(){speechSynthesis.cancel();stop.hidden=true;});
+});
 
 // Continuar de onde parei: registra página de matéria visitada
 if(/^\/materias\/[^/]+\/$/.test(location.pathname)){
@@ -407,7 +453,7 @@ document.querySelectorAll('[data-print]').forEach(function(btn){
   });
 });
 document.querySelectorAll('[data-qr]').forEach(function(el){
-  var s=document.createElement('script');s.src='/assets/qrcode.min.js?v=5.6';
+  var s=document.createElement('script');s.src='/assets/qrcode.min.js?v=5.7';
   s.onload=function(){try{new QRCode(el,{text:el.getAttribute('data-qr'),width:132,height:132});}catch(e){}};
   document.head.appendChild(s);
 });
@@ -541,32 +587,83 @@ if(game){
   var params=new URLSearchParams(location.search);
   var status=document.querySelector('[data-room-status]');
   var lobby=document.querySelector('[data-lobby]');
-  var players={},results=[],channel=null,roomCode=params.get('sala')||'';
+  var players={},results=[],channel=null,roomCode=params.get('sala')||'',myRole='',myId='p'+Math.random().toString(36).slice(2,9),kickedFrom={};
+  // Limpeza de salas expiradas deste aparelho (anonimização/expiração)
+  try{Object.keys(localStorage).forEach(function(k){if(k.indexOf('pde_sala_')===0){var v=JSON.parse(localStorage.getItem(k)||'{}');if(!v.expira||v.expira<Date.now())localStorage.removeItem(k);}});}catch(e){}
+  var BAD=['merda','bosta','caralho','porra','puta','puto','foda','foder','cuzao','cuzão','viado','bicha','piranha','vagabunda','otario','otário','idiota','imbecil','babaca','arrombado','desgracado','desgraçado','fdp','pqp','vsf','krl','xoxota','pinto','rola','buceta','cacete','corno','escroto','lixo humano','nazi','hitler'];
+  function nickOk(nick){
+    var n=String(nick||'').trim();
+    if(n.length<2||n.length>24)return 'Apelido precisa ter de 2 a 24 letras.';
+    if(/https?:|www\.|@|\d{3}[.\s]?\d{3}[.\s]?\d{3}[-\s]?\d{2}|\d{4,}[-\s]?\d{4}/.test(n))return 'Sem link, e-mail, telefone ou documento no apelido. Use só um apelido curto.';
+    var flat=norm(n).replace(/[@4]/g,'a').replace(/0/g,'o').replace(/1/g,'i').replace(/3/g,'e').replace(/[^a-z]/g,'');
+    for(var i=0;i<BAD.length;i++){var w=norm(BAD[i]).replace(/[^a-z]/g,'');if(w&&flat.indexOf(w)>-1)return 'Esse apelido não pode ser usado na sala. Escolha outro, por exemplo seu primeiro nome ou nome de equipe.';}
+    return '';
+  }
   function setStatus(m){if(status)status.textContent=m;}
   function renderLobby(){
-    var names=Object.keys(players);
-    lobby.innerHTML=names.length?('<p><b>Na sala ('+names.length+'):</b> '+names.map(function(n){return players[n];}).join(', ')+'</p>'):'<p>Ninguém entrou ainda. Projete o link/QR.</p>';
+    lobby.innerHTML='';
+    var ids=Object.keys(players).filter(function(id){return players[id].role!=='professor';});
+    var p=document.createElement('p');
+    if(!ids.length){p.textContent='Ninguém entrou ainda. Projete o link/QR.';lobby.appendChild(p);return;}
+    var b=document.createElement('b');b.textContent='Na sala ('+ids.length+'): ';p.appendChild(b);lobby.appendChild(p);
+    ids.forEach(function(id){
+      var row=document.createElement('div');row.className='toolrow';
+      var span=document.createElement('span');span.textContent=players[id].nick;row.appendChild(span);
+      if(myRole==='professor'){
+        var btn=document.createElement('button');btn.type='button';btn.className='toolbtn danger';
+        btn.textContent='Remover';btn.setAttribute('aria-label','Remover '+players[id].nick+' da sala');
+        btn.addEventListener('click',function(){
+          if(channel)channel.send({type:'broadcast',event:'kick',payload:{id:id}});
+          delete players[id];renderLobby();
+          setStatus(players[id]?'':'Aluno removido da sala pelo professor.');
+        });
+        row.appendChild(btn);
+      }
+      lobby.appendChild(row);
+    });
+  }
+  function renderRoomReport(){
+    var box=document.querySelector('[data-room-report]');if(!box)return;
+    box.innerHTML='';
+    if(!results.length)return;
+    var total=results.reduce(function(s,r){return s+(Number(r.pontos)||0);},0);
+    var p=document.createElement('p');
+    p.textContent='Relatório pós-aula: '+results.length+' resposta(s), '+total+' pontos no total, média '+Math.round(total/results.length)+' por resposta. Exporte o CSV anonimizado para guardar sem apelidos.';
+    box.appendChild(p);
   }
   function connect(code,role,nick){
-    roomCode=code;
-    var s=document.createElement('script');s.src='/assets/supabase.min.js?v=5.6';
+    roomCode=code;myRole=role;
+    var s=document.createElement('script');s.src='/assets/supabase.min.js?v=5.7';
     s.onload=function(){
       try{
         var sb=window.supabase.createClient(SB_URL,SB_KEY);
-        channel=sb.channel('escola-sala-'+code,{config:{presence:{key:nick||role}}});
+        channel=sb.channel('escola-sala-'+code,{config:{presence:{key:myId}}});
         channel.on('presence',{event:'sync'},function(){
           var state=channel.presenceState();players={};
-          Object.keys(state).forEach(function(k){players[k]=(state[k][0]&&state[k][0].nick)||k;});
+          Object.keys(state).forEach(function(k){var m=state[k][0]||{};players[k]={nick:m.nick||k,role:m.role||'aluno'};});
           renderLobby();
         });
         channel.on('broadcast',{event:'resposta'},function(msg){
           var p=msg.payload||{};
-          results.push(p);
+          results.push(p);renderRoomReport();
           setStatus('Resposta recebida de '+(p.apelido||'aluno')+': '+(p.pontos||0)+' pontos.');
+        });
+        channel.on('broadcast',{event:'kick'},function(msg){
+          if(myRole==='aluno'&&msg.payload&&msg.payload.id===myId){
+            kickedFrom[code]=true;
+            try{channel.untrack();sb.removeChannel(channel);}catch(e){}
+            channel=null;players={};renderLobby();
+            setStatus('Você foi removido desta sala pelo professor.');
+          }
+        });
+        channel.on('broadcast',{event:'controle'},function(msg){
+          var a=msg.payload&&msg.payload.action;
+          if(a)setStatus({iniciar:'▶ O professor iniciou a rodada.',pausar:'⏸ O professor pausou.',avancar:'⏭ Próxima pergunta.',encerrar:'⏹ Sala encerrada pelo professor. Obrigado por participar!',travar:'🔒 Entrada travada pelo professor.'}[a]||'');
+          if(a==='encerrar'&&myRole==='aluno'){try{channel.untrack();}catch(e){}}
         });
         channel.subscribe(function(st){
           if(st==='SUBSCRIBED'){
-            channel.track({nick:nick||role,role:role,ts:Date.now()});
+            channel.track({nick:nick||role,role:role,ts:Date.now(),expira:Date.now()+2*60*60*1000});
             setStatus(role==='professor'?'Sala aberta em tempo real. Alunos podem entrar pelo link.':'Você entrou na sala '+code+'. Aguarde o professor começar.');
           }else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'){
             setStatus('Tempo real não conectou agora: use o modo projetor/local acima, que funciona sem celular de aluno.');
@@ -585,7 +682,7 @@ if(game){
     document.querySelector('[data-room-code]').textContent=code;
     var a=document.querySelector('[data-room-link]');a.href=link;a.textContent=link;
     var qr=document.querySelector('[data-room-qr]');qr.innerHTML='';
-    var s=document.createElement('script');s.src='/assets/qrcode.min.js?v=5.6';
+    var s=document.createElement('script');s.src='/assets/qrcode.min.js?v=5.7';
     s.onload=function(){try{new QRCode(qr,{text:link,width:320,height:320});}catch(e){}};
     document.head.appendChild(s);
     try{localStorage.setItem('pde_sala_'+code,JSON.stringify({materia:materia,mode:mode,expira:Date.now()+2*60*60*1000}));}catch(e){}
@@ -605,6 +702,15 @@ if(game){
     a.download='resultado-sala.csv';document.body.appendChild(a);a.click();a.remove();
     setStatus(results.length?'✓ Resultado exportado em CSV.':'Ainda não há respostas de alunos; exportei a planilha vazia com o cabeçalho.');
   });
+  var expAnon=document.querySelector('[data-export-anon]');
+  if(expAnon)expAnon.addEventListener('click',function(){
+    var rows=[['participante','pontos','quando']].concat(results.map(function(r,i){return ['Aluno '+(i+1),r.pontos||0,new Date(r.ts||Date.now()).toISOString()];}));
+    var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.map(function(r){return r.join(';');}).join('\n')],{type:'text/csv'}));
+    a.download='resultado-sala-anonimizado.csv';document.body.appendChild(a);a.click();a.remove();
+    setStatus('✓ Resultado anonimizado exportado: sem apelidos, só Aluno 1, Aluno 2…');
+  });
+  window.__pdeRoom={sendControl:function(action){if(channel)channel.send({type:'broadcast',event:'controle',payload:{action:action}});},
+    anonymize:function(){results=results.map(function(r,i){return {apelido:'Aluno '+(i+1),pontos:r.pontos,ts:r.ts};});renderRoomReport();}};
   var join=document.querySelector('[data-join-room]');
   if(join){
     if(roomCode)document.getElementById('join-code').value=roomCode;
@@ -612,6 +718,8 @@ if(game){
       var code=document.getElementById('join-code').value.trim().toUpperCase();
       var nick=document.getElementById('join-nick').value.trim();
       if(code.length<4||!nick){setStatus('Preencha o código da sala e um apelido.');return;}
+      var err=nickOk(nick);if(err){setStatus(err);return;}
+      if(kickedFrom[code]){setStatus('Você foi removido desta sala e não pode voltar a ela.');return;}
       connect(code,'aluno',nick);
     });
   }
@@ -628,6 +736,8 @@ if(game){
       var status=document.querySelector('[data-room-status]');
       if(action==='travar'){locked=!locked;btn.setAttribute('aria-pressed',String(locked));btn.textContent=locked?'🔓 Destravar entrada':'🔒 Travar entrada';}
       if(status)status.textContent={iniciar:'▶ Rodada iniciada pelo professor.',pausar:'⏸ Pausado pelo professor.',avancar:'⏭ Avançando para a próxima pergunta.',encerrar:'⏹ Sala encerrada pelo professor. Exporte o resultado em CSV.',travar:locked?'🔒 Entrada travada: ninguém novo entra.':'🔓 Entrada liberada.'}[action];
+      if(window.__pdeRoom)window.__pdeRoom.sendControl(action);
+      if(action==='encerrar'&&window.__pdeRoom)window.__pdeRoom.anonymize();
       if(action==='iniciar'){var start=document.querySelector('[data-game-start]');if(start)start.click();}
     });
   });
@@ -703,5 +813,103 @@ document.querySelectorAll('[data-audience]').forEach(function(btn){
     if(note)note.textContent=msgs[btn.getAttribute('data-audience')];
   });
 });
+
+
+// Relatório pós-aula por habilidade BNCC + tarefa assíncrona + página da tarefa
+(function(){
+  function csvDownload(name,rows){
+    var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.map(function(r){return r.join(';');}).join('\n')],{type:'text/csv'}));
+    a.download=name;document.body.appendChild(a);a.click();a.remove();
+  }
+  var report=document.querySelector('[data-bncc-report]');
+  if(report){
+    var bank=[];try{bank=JSON.parse(document.getElementById('bank-data').textContent);}catch(e){}
+    var bnccBy={};bank.forEach(function(b){bnccBy[b.materia]=b.bncc;});
+    var quiz=progress.quiz||{},slugs=Object.keys(quiz);
+    if(!slugs.length){
+      report.innerHTML='<p>Ainda sem respostas neste aparelho. Rode um diagnóstico ou uma rodada em sala e volte aqui: o relatório mostra, por matéria e código BNCC, onde a turma acerta e o que ensinar de novo.</p>';
+    }else{
+      report.innerHTML='';
+      slugs.forEach(function(s){
+        var art=document.createElement('article');art.className='unit';
+        var nome=s.charAt(0).toUpperCase()+s.slice(1);
+        art.innerHTML='';
+        var tag=document.createElement('span');tag.className='tag';tag.textContent=bnccBy[nome]||'BNCC';
+        var b=document.createElement('b');b.textContent=' '+nome;
+        var p=document.createElement('p');
+        p.textContent=quiz[s].correct?'✓ Quiz correto neste aparelho. Habilidade em dia; avance para o próximo tópico.':'✗ Erro registrado. Ensinar de novo: volte ao resumo, ao exemplo resolvido e ao erro comum da página da matéria.';
+        art.appendChild(tag);art.appendChild(b);art.appendChild(p);report.appendChild(art);
+      });
+    }
+    var expB=document.querySelector('[data-export-bncc]');
+    if(expB)expB.addEventListener('click',function(){
+      var rows=[['materia','bncc','resultado','quando','proxima_acao']].concat(slugs.map(function(s){
+        var nome=s.charAt(0).toUpperCase()+s.slice(1);
+        return [nome,bnccBy[nome]||'',quiz[s].correct?'correto':'erro',new Date(quiz[s].ts).toISOString(),quiz[s].correct?'avancar':'ensinar de novo'];
+      }));
+      csvDownload('relatorio-pos-aula-bncc.csv',rows);
+    });
+  }
+  var hwBtn=document.querySelector('[data-create-homework]');
+  if(hwBtn){
+    hwBtn.addEventListener('click',function(){
+      var materia=document.getElementById('hw-subject').value;
+      var hours=Number(document.getElementById('hw-hours').value);
+      var exp=Date.now()+hours*60*60*1000;
+      var code=Math.random().toString(36).slice(2,8).toUpperCase();
+      var link=location.origin+'/tarefa/?materia='+materia+'&exp='+exp+'&code='+code;
+      var info=document.querySelector('[data-homework-info]');info.hidden=false;
+      var a=document.querySelector('[data-homework-link]');a.href=link;a.textContent=link;
+      var qr=document.querySelector('[data-homework-qr]');qr.innerHTML='';
+      var s=document.createElement('script');s.src='/assets/qrcode.min.js?v=5.7';
+      s.onload=function(){try{new QRCode(qr,{text:link,width:320,height:320});}catch(e){}};
+      document.head.appendChild(s);
+      var st=document.querySelector('[data-homework-status]');
+      if(st)st.textContent='✓ Tarefa criada. Vale até '+new Date(exp).toLocaleString('pt-BR')+'; depois disso o link expira. Aluno faz sem login e mostra o código de conclusão.';
+      var copy=document.querySelector('[data-copy-homework]');
+      if(copy)copy.onclick=function(){if(navigator.clipboard)navigator.clipboard.writeText(link).then(function(){if(st)st.textContent='✓ Link da tarefa copiado.';});};
+    });
+  }
+  var hw=document.querySelector('[data-homework]');
+  if(hw){
+    var params=new URLSearchParams(location.search);
+    var materia=params.get('materia')||'',exp=Number(params.get('exp')||0),code=params.get('code')||'';
+    var data={};try{data=JSON.parse(document.getElementById('sala-data').textContent);}catch(e){}
+    var m=data[materia];
+    hw.innerHTML='';
+    function para(t){var p=document.createElement('p');p.textContent=t;hw.appendChild(p);return p;}
+    if(!m){para('Este link de tarefa não traz uma matéria válida. Peça um link novo ao professor.');return;}
+    if(exp&&Date.now()>exp){para('⏰ Esta tarefa expirou em '+new Date(exp).toLocaleString('pt-BR')+'. Peça um link novo ao professor.');return;}
+    var h=document.createElement('h2');h.textContent=m.nome+(m.bncc?' · '+m.bncc:'');hw.appendChild(h);
+    para('Sem login: responda o quiz, vire os flashcards e mostre o código de conclusão ao professor.'+(exp?' Prazo: '+new Date(exp).toLocaleString('pt-BR')+'.':''));
+    var form=document.createElement('form');form.className='quiz';
+    var fs=document.createElement('fieldset');
+    var lg=document.createElement('legend');lg.textContent='🧪 '+m.quiz.pergunta;fs.appendChild(lg);
+    m.quiz.opcoes.forEach(function(op,i){
+      var lab=document.createElement('label');lab.className='opt';
+      var inp=document.createElement('input');inp.type='radio';inp.name='hw-q';inp.value=i;
+      lab.appendChild(inp);lab.appendChild(document.createTextNode(' '+op));fs.appendChild(lab);
+    });
+    var btn=document.createElement('button');btn.className='btn';btn.type='submit';btn.textContent='Concluir tarefa';fs.appendChild(btn);
+    var out=document.createElement('p');out.className='feedback';out.setAttribute('role','status');out.setAttribute('aria-live','polite');fs.appendChild(out);
+    form.appendChild(fs);hw.appendChild(form);
+    var fh=document.createElement('h2');fh.textContent='Flashcards para revisar';hw.appendChild(fh);
+    (m.flash||[]).forEach(function(f){
+      var d=document.createElement('details');d.className='roteiro';
+      var sm=document.createElement('summary');sm.textContent=f.frente;
+      var p=document.createElement('p');p.textContent=f.verso;
+      d.appendChild(sm);d.appendChild(p);hw.appendChild(d);
+    });
+    form.addEventListener('submit',function(ev){
+      ev.preventDefault();
+      var chosen=form.querySelector('input[name=hw-q]:checked');
+      if(!chosen){out.textContent='Escolha uma alternativa primeiro.';return;}
+      var ok=Number(chosen.value)===m.quiz.correta;
+      var done='PDE-'+(code||'TAREFA')+'-'+(ok?'OK':'REVISAR');
+      out.textContent=(ok?'✓ Correto! ':'✗ Ainda não. ')+m.quiz.feedback+' Código de conclusão: '+done;
+      progress.quiz[materia]={correct:ok,ts:Date.now()};save(progress);
+    });
+  }
+})();
 
 })();
