@@ -1,19 +1,122 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Por Dentro da Escola — todas as matérias no quadro</title><meta name="description" content="Fundamental de manhã, Médio à tarde. Professores, grade curricular, vídeos, jogos, atividades, avaliações e flashcards."><meta property="og:title" content="Por Dentro da Escola"><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css?v=2"></head><body>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Por Dentro da Escola — todas as matérias no quadro</title>
+<meta name="description" content="Fundamental de manhã, Médio à tarde. Professores, grade curricular, vídeos em giz, jogos, atividades, avaliações e flashcards por matéria.">
+<meta name="theme-color" content="#0d2b21">
+<meta property="og:title" content="Por Dentro da Escola">
+<meta property="og:description" content="Todas as matérias, explicadas de perto: professor na sala e quadro negro em giz.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%230d2b21'/%3E%3Ctext x='50' y='68' font-size='58' text-anchor='middle' fill='%23ffd166' font-family='Georgia'%3EE%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css?v=3">
+</head>
+<body>
 <a class="skip" href="#main">Pular para o conteúdo</a>
-<header><a class="brand" href="#"><img id="brandImg" alt="" width="44" height="44">Por Dentro da Escola</a><nav aria-label="Principal"><a href="#professores">Professores</a><a href="#materias">Matérias</a><a href="#grade">Grade</a><a href="#videos">Vídeos</a><a href="#praticar">Praticar</a></nav><button id="theme" aria-label="Alternar tema">◐</button></header>
+<header class="topbar">
+  <a class="brand" href="#inicio" aria-label="Por Dentro da Escola — início"><img id="brandImg" alt="" width="46" height="46"><span>Por Dentro<br><strong>da Escola</strong></span></a>
+  <nav aria-label="Principal">
+    <a href="#professores">Professores</a><a href="#materias">Matérias</a><a href="#grade">Grade</a><a href="#videos">Aulas</a><a href="#praticar">Praticar</a>
+  </nav>
+  <div class="top-actions"><a class="top-cta" href="#materias">Começar aula</a><button id="theme" class="icon-btn" aria-label="Alternar tema claro e escuro" aria-pressed="false">◐</button></div>
+</header>
+
 <main id="main">
-<section class="hero"><div><p class="tag">Aula no quadro, sem enrolação</p><h1>Todas as matérias, explicadas de perto.</h1><p>Fundamental de manhã, Médio à tarde, compilado no fim de semana. O professor chega, pergunta, apresenta — e o quadro negro em giz mostra cada elemento.</p><div class="cta"><a class="btn" href="#materias">Escolher matéria</a><a class="btn ghost" href="#praticar">Jogar e revisar</a></div><ul class="stats"><li><strong>12</strong> matérias</li><li><strong>10</strong> professores</li><li><strong>45–60s</strong> por aula</li><li><strong>5x</strong> por semana/nível</li></ul></div><img class="heroimg" id="heroImg" alt="Profa. Júlia, de Biologia, em sala de aula"></section>
-<section id="professores"><h2>Conheça os professores</h2><p>Cada matéria tem um professor, uma sala e um jeito de explicar.</p><div id="teachers" class="grid"></div></section>
-<section id="materias"><h2>Matérias</h2><div class="filters" role="group" aria-label="Filtrar nível"><button data-level="all" aria-pressed="true">Todas</button><button data-level="Fundamental">Fundamental</button><button data-level="Médio">Médio</button></div><div id="subjects" class="grid"></div></section>
-<section id="grade"><h2>Grade curricular</h2><p>Progressão BNCC do 1º ano do Fundamental à 3ª série do Médio. Toque num ano para ver o foco.</p><div id="years" class="years"></div><article id="yearDetail" class="card" aria-live="polite"></article></section>
-<section id="videos"><h2>Aulas em vídeo</h2><p>Conforme os vídeos forem postados no canal, eles entram aqui como referência do conteúdo.</p><div id="videosGrid" class="grid"></div></section>
-<section id="praticar"><h2>Praticar</h2>
-<div class="practice">
-<article class="card"><h3>Quiz rápido</h3><label>Matéria <select id="quizSubject"></select></label><p id="quizQ"></p><div id="quizOpts"></div><p id="quizMsg" aria-live="polite"></p><p>Pontos: <strong id="score">0</strong></p></article>
-<article class="card"><h3>Flashcards</h3><label>Matéria <select id="flashSubject"></select></label><button id="flashCard" class="flash" aria-live="polite"></button><div><button id="flashPrev">Anterior</button><button id="flashNext">Próximo</button></div></article>
-<article class="card"><h3>Jogo da memória</h3><p>Encontre os pares conceito–definição.</p><div id="memory" class="memory"></div><button id="memoryReset">Embaralhar de novo</button><p id="memoryMsg" aria-live="polite"></p></article>
-<article class="card"><h3>Atividade do dia</h3><p id="activity"></p><button id="activityBtn">Outra atividade</button><h3>Avaliação</h3><p>Teste de 5 perguntas mistura matérias e mostra onde revisar — sem nota punitiva, erro vira pista.</p><button id="testBtn">Começar teste</button><p id="testMsg" aria-live="polite"></p></article>
-</div></section>
-<section class="card"><h2>Como funciona</h2><ol><li>Professor chega na sala e faz a pergunta inicial.</li><li>Apresenta o conteúdo no quadro.</li><li>Explicação em giz, elemento por elemento, com zoom no que é pequeno.</li><li>Você pratica aqui: jogo, atividade, flashcard e teste.</li></ol><p>Conteúdo em desenvolvimento contínuo, alinhado à BNCC. Narração e imagens geradas com IA, revisadas antes de publicar. Em breve: app Android.</p></section>
-</main><footer>Por Dentro da Escola • Fundamental de manhã • Médio à tarde • Compilado no fim de semana</footer>
-<script src="assets-data.js?v=2" defer></script><script src="app.js?v=2" defer></script></body></html>
+<section class="hero" id="inicio" aria-labelledby="hero-title">
+  <div class="chalk-doodles" aria-hidden="true"><span class="doodle d1">a² = b² + c²</span><span class="doodle d2">H₂O</span><span class="doodle d3">?</span><span class="doodle d4">6CO₂ + 6H₂O → O₂</span></div>
+  <div class="hero-copy">
+    <p class="eyebrow"><span aria-hidden="true">✦</span> Aula no quadro, sem enrolação</p>
+    <h1 id="hero-title">Todas as matérias,<br><em>explicadas de perto.</em></h1>
+    <p class="hero-lead">O professor chega na sala, faz a pergunta inicial e apresenta o conteúdo. Depois o quadro negro em giz mostra cada elemento, com zoom no que é pequeno demais.</p>
+    <div class="schedule" aria-label="Horários das aulas">
+      <article><span>☀ Manhã</span><strong>Fundamental</strong><small>seg–sex · 5 aulas/semana</small></article>
+      <article><span>◐ Tarde</span><strong>Ensino Médio</strong><small>seg–sex · 5 aulas/semana</small></article>
+      <article><span>▶ Fim de semana</span><strong>Compilado</strong><small>as 5 aulas juntas</small></article>
+    </div>
+    <div class="cta"><a class="btn primary" href="#materias">Escolher minha matéria <span aria-hidden="true">→</span></a><a class="btn chalk-btn" href="#videos">▶ Ver aula em giz</a></div>
+    <ul class="stats" aria-label="Resumo da escola">
+      <li><strong>12</strong><span>matérias</span></li><li><strong>10</strong><span>professores</span></li><li><strong>45–60s</strong><span>por aula</span></li><li><strong>BNCC</strong><span>1º ano–3ª série</span></li>
+    </ul>
+  </div>
+  <div class="hero-collage" aria-label="Professores da escola">
+    <figure class="hero-main"><img id="heroImg" alt="Profa. Júlia, de Biologia, em sala de aula detalhada" fetchpriority="high"><figcaption><strong>Profa. Júlia</strong><span>Biologia · fotossíntese no quadro</span></figcaption></figure>
+    <figure class="hero-card hc1"><img id="heroImg2" alt="Prof. Caio, de Matemática, em sala de aula" loading="lazy"><figcaption>Matemática</figcaption></figure>
+    <figure class="hero-card hc2"><img id="heroImg3" alt="Profa. Lívia, de Português, em sala de aula" loading="lazy"><figcaption>Português</figcaption></figure>
+    <div class="formula-chip" aria-hidden="true">luz + água + CO₂<br><strong>→ glicose + O₂</strong></div>
+  </div>
+</section>
+
+<div class="marquee" aria-hidden="true"><div>Português ✦ Matemática ✦ Física ✦ Química ✦ Biologia ✦ História ✦ Geografia ✦ Inglês ✦ Filosofia ✦ Arte ✦ Sociologia ✦ Educação Física ✦&nbsp;</div></div>
+
+<section class="section teachers-section" id="professores" aria-labelledby="teachers-title">
+  <div class="section-head"><div><p class="kicker">O elenco da escola</p><h2 id="teachers-title">Conheça os professores</h2></div><p>Cada matéria tem um professor, uma sala temática e um jeito próprio de explicar. Arraste para conhecer todos.</p></div>
+  <div id="teachers" class="teachers-rail" tabindex="0" aria-label="Lista de professores, rolável horizontalmente"></div>
+</section>
+
+<section class="section subjects-section" id="materias" aria-labelledby="subjects-title">
+  <div class="section-head light"><div><p class="kicker">Salas temáticas</p><h2 id="subjects-title">Entre na matéria</h2></div><p>Conteúdo desenvolvido por unidade: aula em vídeo, explicação visual, jogo, atividade, avaliação e flashcards.</p></div>
+  <div class="filters" role="group" aria-label="Filtrar por nível">
+    <button data-level="all" aria-pressed="true">Todas</button><button data-level="Fundamental" aria-pressed="false">☀ Fundamental</button><button data-level="Médio" aria-pressed="false">◐ Médio</button>
+  </div>
+  <div id="subjects" class="subjects-grid"></div>
+</section>
+
+<section class="section grade-section" id="grade" aria-labelledby="grade-title">
+  <div class="section-head"><div><p class="kicker">Progressão BNCC</p><h2 id="grade-title">Grade curricular completa</h2></div><p>Do 1º ano do Fundamental à 3ª série do Médio. Toque num ano para ver o foco e como as aulas se encaixam.</p></div>
+  <div class="grade-layout">
+    <div id="years" class="years" role="group" aria-label="Escolher ano escolar"></div>
+    <article id="yearDetail" class="year-detail" aria-live="polite"></article>
+  </div>
+</section>
+
+<section class="section videos-section" id="videos" aria-labelledby="videos-title">
+  <div class="section-head light"><div><p class="kicker">Quadro negro em giz</p><h2 id="videos-title">Aulas em vídeo</h2></div><p>Professor apresenta, giz explica elemento por elemento. Conforme os vídeos forem postados no canal, eles entram aqui como referência do conteúdo.</p></div>
+  <div id="videosGrid" class="videos-grid"></div>
+</section>
+
+<section class="section practice-section" id="praticar" aria-labelledby="practice-title">
+  <div class="section-head"><div><p class="kicker">Aprender fazendo</p><h2 id="practice-title">Praticar agora</h2></div><p>Quiz, flashcards, jogo da memória, atividade e avaliação — erro vira pista, nunca punição.</p></div>
+  <div class="practice">
+    <article class="practice-card quiz-card"><div class="pc-head"><span aria-hidden="true">?</span><div><h3>Quiz rápido</h3><p>Uma pergunta, três caminhos.</p></div></div>
+      <label>Matéria <select id="quizSubject"></select></label><p id="quizQ" class="quiz-q"></p><div id="quizOpts" class="quiz-opts"></div><p id="quizMsg" class="feedback" aria-live="polite"></p><p class="score">Pontos <strong id="score">0</strong></p></article>
+    <article class="practice-card flash-card"><div class="pc-head"><span aria-hidden="true">▦</span><div><h3>Flashcards</h3><p>Toque para virar e revisar.</p></div></div>
+      <label>Matéria <select id="flashSubject"></select></label><button id="flashCard" class="flash" aria-live="polite"></button><div class="row"><button id="flashPrev">← Anterior</button><button id="flashNext">Próximo →</button></div></article>
+    <article class="practice-card memory-card"><div class="pc-head"><span aria-hidden="true">◆</span><div><h3>Jogo da memória</h3><p>Encontre conceito e definição.</p></div></div>
+      <div id="memory" class="memory"></div><button id="memoryReset">Embaralhar de novo</button><p id="memoryMsg" class="feedback" aria-live="polite"></p></article>
+    <article class="practice-card activity-card"><div class="pc-head"><span aria-hidden="true">✎</span><div><h3>Atividade do dia</h3><p>Para fazer no caderno.</p></div></div>
+      <p id="activity" class="activity"></p><button id="activityBtn">Outra atividade</button>
+      <h3 class="subhead">Avaliação</h3><p>Teste de 5 perguntas mistura matérias e mostra onde revisar.</p><button id="testBtn" class="btn primary small">Começar teste</button><p id="testMsg" class="feedback" aria-live="polite"></p></article>
+  </div>
+</section>
+
+<section class="section how-section" aria-labelledby="how-title">
+  <div class="how-board">
+    <p class="kicker chalk">O método da casa</p><h2 id="how-title">Como funciona cada aula</h2>
+    <ol class="steps">
+      <li><span>1</span><div><strong>O professor chega</strong><p>Entra na sala temática da matéria e faz a pergunta inicial.</p></div></li>
+      <li><span>2</span><div><strong>Apresenta o conteúdo</strong><p>Mostra o tema com exemplo concreto, sem enrolação.</p></div></li>
+      <li><span>3</span><div><strong>O giz explica de perto</strong><p>Elemento por elemento no quadro, com zoom e caminho acompanhado.</p></div></li>
+      <li><span>4</span><div><strong>Você pratica aqui</strong><p>Jogo, atividade, flashcard e teste fecham o ciclo.</p></div></li>
+    </ol>
+    <p class="how-note">Conteúdo alinhado à BNCC, em desenvolvimento contínuo. Narração e imagens geradas com IA, revisadas antes de publicar. App Android em breve.</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <strong>Por Dentro da Escola</strong>
+  <span>Fundamental de manhã · Médio à tarde · Compilado no fim de semana</span>
+  <a href="#inicio">Voltar ao topo ↑</a>
+</footer>
+
+<nav class="bottom-nav" aria-label="Navegação rápida">
+  <a href="#professores"><span aria-hidden="true">◎</span>Professores</a>
+  <a href="#materias"><span aria-hidden="true">▦</span>Matérias</a>
+  <a href="#videos"><span aria-hidden="true">▶</span>Aulas</a>
+  <a href="#praticar"><span aria-hidden="true">✎</span>Praticar</a>
+</nav>
+<script src="assets-data.js?v=3" defer></script>
+<script src="app.js?v=3" defer></script>
+</body>
+</html>
