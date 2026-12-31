@@ -1,2 +1,3 @@
 User-agent: *
 Allow: /
+Sitemap: https://por-dentro-da-escola.netlify.app/sitemap.xml
