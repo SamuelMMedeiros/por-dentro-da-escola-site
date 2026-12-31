@@ -407,7 +407,7 @@ document.querySelectorAll('[data-print]').forEach(function(btn){
   });
 });
 document.querySelectorAll('[data-qr]').forEach(function(el){
-  var s=document.createElement('script');s.src='/assets/qrcode.min.js?v=5.3';
+  var s=document.createElement('script');s.src='/assets/qrcode.min.js?v=5.4';
   s.onload=function(){try{new QRCode(el,{text:el.getAttribute('data-qr'),width:132,height:132});}catch(e){}};
   document.head.appendChild(s);
 });
@@ -549,7 +549,7 @@ if(game){
   }
   function connect(code,role,nick){
     roomCode=code;
-    var s=document.createElement('script');s.src='/assets/supabase.min.js?v=5.3';
+    var s=document.createElement('script');s.src='/assets/supabase.min.js?v=5.4';
     s.onload=function(){
       try{
         var sb=window.supabase.createClient(SB_URL,SB_KEY);
@@ -585,7 +585,7 @@ if(game){
     document.querySelector('[data-room-code]').textContent=code;
     var a=document.querySelector('[data-room-link]');a.href=link;a.textContent=link;
     var qr=document.querySelector('[data-room-qr]');qr.innerHTML='';
-    var s=document.createElement('script');s.src='/assets/qrcode.min.js?v=5.3';
+    var s=document.createElement('script');s.src='/assets/qrcode.min.js?v=5.4';
     s.onload=function(){try{new QRCode(qr,{text:link,width:320,height:320});}catch(e){}};
     document.head.appendChild(s);
     try{localStorage.setItem('pde_sala_'+code,JSON.stringify({materia:materia,mode:mode,expira:Date.now()+2*60*60*1000}));}catch(e){}

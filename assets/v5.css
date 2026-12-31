@@ -175,3 +175,7 @@ body.projection .box h1{font-size:64px}body.projection .box h2{font-size:40px}
  body.print-aluno .gabarito,body.print-aluno .roteiro{display:none!important}
  a{text-decoration:none;color:#000}
 }
+.brand{display:inline-flex;flex-direction:column;justify-content:center;min-height:48px}
+.opt input[type=radio]{width:22px;height:22px;flex:none;accent-color:var(--primary,#14532d)}
+.box p a,.box dd a{display:inline-flex;align-items:center;min-height:44px}
+.unit p a,.week p a{display:inline-flex;align-items:center;min-height:44px}
