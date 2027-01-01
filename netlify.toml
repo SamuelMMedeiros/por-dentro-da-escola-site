@@ -51,3 +51,78 @@
   to = "/.netlify/functions/icones?nome=og-escola.png"
   status = 200
   force = true
+[[redirects]]
+  from = "/assets/og-portugues.png"
+  to = "/.netlify/functions/icones?nome=og-portugues.png"
+  status = 200
+  force = true
+[[redirects]]
+  from = "/assets/og-matematica.png"
+  to = "/.netlify/functions/icones?nome=og-matematica.png"
+  status = 200
+  force = true
+[[redirects]]
+  from = "/assets/og-ingles.png"
+  to = "/.netlify/functions/icones?nome=og-ingles.png"
+  status = 200
+  force = true
+[[redirects]]
+  from = "/assets/og-arte.png"
+  to = "/.netlify/functions/icones?nome=og-arte.png"
+  status = 200
+  force = true
+[[redirects]]
+  from = "/assets/og-educacao-fisica.png"
+  to = "/.netlify/functions/icones?nome=og-educacao-fisica.png"
+  status = 200
+  force = true
+[[redirects]]
+  from = "/assets/og-computacao.png"
+  to = "/.netlify/functions/icones?nome=og-computacao.png"
+  status = 200
+  force = true
+[[redirects]]
+  from = "/assets/og-ciencias.png"
+  to = "/.netlify/functions/icones?nome=og-ciencias.png"
+  status = 200
+  force = true
+[[redirects]]
+  from = "/assets/og-biologia.png"
+  to = "/.netlify/functions/icones?nome=og-biologia.png"
+  status = 200
+  force = true
+[[redirects]]
+  from = "/assets/og-fisica.png"
+  to = "/.netlify/functions/icones?nome=og-fisica.png"
+  status = 200
+  force = true
+[[redirects]]
+  from = "/assets/og-quimica.png"
+  to = "/.netlify/functions/icones?nome=og-quimica.png"
+  status = 200
+  force = true
+[[redirects]]
+  from = "/assets/og-historia.png"
+  to = "/.netlify/functions/icones?nome=og-historia.png"
+  status = 200
+  force = true
+[[redirects]]
+  from = "/assets/og-geografia.png"
+  to = "/.netlify/functions/icones?nome=og-geografia.png"
+  status = 200
+  force = true
+[[redirects]]
+  from = "/assets/og-filosofia.png"
+  to = "/.netlify/functions/icones?nome=og-filosofia.png"
+  status = 200
+  force = true
+[[redirects]]
+  from = "/assets/og-sociologia.png"
+  to = "/.netlify/functions/icones?nome=og-sociologia.png"
+  status = 200
+  force = true
+[[redirects]]
+  from = "/assets/og-ensino-religioso.png"
+  to = "/.netlify/functions/icones?nome=og-ensino-religioso.png"
+  status = 200
+  force = true

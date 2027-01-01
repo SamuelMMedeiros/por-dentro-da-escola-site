@@ -133,9 +133,38 @@ document.querySelectorAll('[data-search]').forEach(function(input){
     }).filter(function(h){return h.score>0;})
       .sort(function(a,b){return b.score-a.score;}).slice(0,8);
     if(!hits.length){
+      // Correção de erro: distância de edição pequena numa palavra do título
+      // (ex.: "fotocintese", "matematca", "biologa" acham a matéria certa).
+      function dist(a,b){
+        var m=a.length,n=b.length,dp=[],i,j;
+        for(i=0;i<=m;i++){dp[i]=[i];}
+        for(j=0;j<=n;j++){dp[0][j]=j;}
+        for(i=1;i<=m;i++)for(j=1;j<=n;j++){
+          dp[i][j]=Math.min(dp[i-1][j]+1,dp[i][j-1]+1,dp[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+        }
+        return dp[m][n];
+      }
+      var tol=q.length>6?2:1;
+      var perto=index.map(function(e){
+        var palavras=norm(e.t).split(/[^a-z0-9]+/).filter(Boolean);
+        var melhor=99;
+        palavras.forEach(function(w){
+          if(Math.abs(w.length-q.length)<=tol)melhor=Math.min(melhor,dist(q,w));
+        });
+        return {e:e,d:melhor};
+      }).filter(function(h){return h.d<=tol;})
+        .sort(function(a,b){return a.d-b.d;}).slice(0,4);
       var li=document.createElement('li');li.className='noresult';
-      li.textContent='Nada encontrado para "'+input.value.trim()+'". Tente o nome da matéria ou do tema — ou toque numa sugestão acima.';
-      list.appendChild(li);return;
+      li.textContent=perto.length
+        ? 'Nada exato para "'+input.value.trim()+'". Você quis dizer:'
+        : 'Nada encontrado para "'+input.value.trim()+'". Tente o nome da matéria ou do tema — ou toque numa sugestão acima.';
+      list.appendChild(li);
+      perto.forEach(function(h){
+        var li2=document.createElement('li'),a=document.createElement('a');
+        a.href=h.e.u;a.textContent='✦ '+h.e.t;
+        li2.appendChild(a);list.appendChild(li2);
+      });
+      return;
     }
     hits.forEach(function(h){
       var li=document.createElement('li'),a=document.createElement('a');
@@ -1729,7 +1758,7 @@ document.querySelectorAll('[data-share]').forEach(function(btn){
   btn.addEventListener('click',function(){
     var dados={title:btn.getAttribute('data-share-title')||document.title,
       text:btn.getAttribute('data-share-text')||'',
-      url:btn.getAttribute('data-share-url')||location.href};
+      url:(btn.getAttribute('data-share-url')||location.href).split(/[?#]/)[0]};
     var fb=document.querySelector('[data-share-feedback]');
     function copiado(){if(fb)fb.textContent='✓ Link da matéria copiado: '+dados.url;}
     function copiar(){
@@ -1769,17 +1798,29 @@ var statusEl=document.querySelector('[data-reminder-status]');
 var onBtn=document.querySelector('[data-reminder-on]');
 var offBtn=document.querySelector('[data-reminder-off]');
 var icsBtn=document.querySelector('[data-reminder-ics]');
+var NOMES_DIA={1:'seg',2:'ter',3:'qua',4:'qui',5:'sex'};
+function diasEscolhidos(){
+  var marcados=Array.prototype.slice.call(document.querySelectorAll('[data-reminder-day]:checked'))
+    .map(function(c){return +c.value;});
+  return marcados.length?marcados:[1,2,3,4,5];
+}
+function textoDias(dias){
+  return (dias||[1,2,3,4,5]).map(function(d){return NOMES_DIA[d];}).join(', ');
+}
 function pintarLembrete(){
   var d=lerLembrete();
   if(d&&horaEl)horaEl.value=d.hora;
+  if(d&&d.dias)document.querySelectorAll('[data-reminder-day]').forEach(function(c){
+    c.checked=d.dias.indexOf(+c.value)>-1;
+  });
   if(offBtn)offBtn.hidden=!d;
   if(onBtn)onBtn.textContent=d?'🔔 Lembrete ativo às '+d.hora+' — tocar para mudar':'🔔 Ativar lembrete neste aparelho';
-  if(d&&statusEl)statusEl.textContent='✓ Lembrete ativo de segunda a sexta às '+d.hora+' neste aparelho. Para avisar mesmo com tudo fechado, baixe também o lembrete no calendário.';
+  if(d&&statusEl)statusEl.textContent='✓ Lembrete ativo ('+textoDias(d.dias)+') às '+d.hora+' neste aparelho. Para avisar mesmo com tudo fechado, baixe também o lembrete no calendário.';
 }
 if(turnoEl&&horaEl)turnoEl.addEventListener('change',function(){horaEl.value=turnoEl.value;});
 if(onBtn)onBtn.addEventListener('click',function(){
   var hora=(horaEl&&horaEl.value)||'07:30';
-  salvarLembrete({hora:hora,ativo:true});
+  salvarLembrete({hora:hora,dias:diasEscolhidos(),ativo:true});
   pintarLembrete();
   if('Notification' in window&&Notification.permission==='default'){
     Notification.requestPermission().then(function(p){
@@ -1795,15 +1836,16 @@ if(offBtn)offBtn.addEventListener('click',function(){
 });
 if(icsBtn)icsBtn.addEventListener('click',function(){
   var hora=((horaEl&&horaEl.value)||'07:30').split(':');
+  var dias=diasEscolhidos();
   var d=new Date();d.setHours(+hora[0],+hora[1],0,0);
-  while(d.getDay()===0||d.getDay()===6||d<=new Date())d.setDate(d.getDate()+1);
+  while(dias.indexOf(d.getDay())<0||d<=new Date())d.setDate(d.getDate()+1);
   function fmt(x){function p(n){return String(n).padStart(2,'0');}
     return x.getFullYear()+p(x.getMonth()+1)+p(x.getDate())+'T'+p(x.getHours())+p(x.getMinutes())+'00';}
   var fim=new Date(d.getTime()+30*60000);
   var ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Por Dentro da Escola//Lembrete//PT-BR',
     'BEGIN:VEVENT','UID:lembrete-aula-'+fmt(d)+'@por-dentro-da-escola',
     'DTSTAMP:'+fmt(new Date()),'DTSTART:'+fmt(d),'DTEND:'+fmt(fim),
-    'RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR',
+    'RRULE:FREQ=WEEKLY;BYDAY='+dias.map(function(x){return ['SU','MO','TU','WE','TH','FR','SA'][x];}).join(','),
     'SUMMARY:📚 Aula do dia — Por Dentro da Escola',
     'DESCRIPTION:Hora da aula de hoje. Fundamental de manhã, Ensino Médio à tarde. https://por-dentro-da-escola.netlify.app/#aulas-da-semana',
     'URL:https://por-dentro-da-escola.netlify.app/#aulas-da-semana',
@@ -1814,13 +1856,13 @@ if(icsBtn)icsBtn.addEventListener('click',function(){
   a.download='lembrete-aula-por-dentro-da-escola.ics';
   document.body.appendChild(a);a.click();a.remove();
   setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
-  if(statusEl)statusEl.textContent='✓ Arquivo do calendário baixado (segunda a sexta às '+hora.join(':')+'). Abra o arquivo para confirmar no seu calendário.';
+  if(statusEl)statusEl.textContent='✓ Arquivo do calendário baixado ('+textoDias(dias)+' às '+hora.join(':')+'). Abra o arquivo para confirmar no seu calendário.';
 });
 pintarLembrete();
 function checarLembrete(){
   var d=lerLembrete();if(!d||!d.ativo)return;
   var n=new Date();
-  if(n.getDay()<1||n.getDay()>5)return;
+  if((d.dias||[1,2,3,4,5]).indexOf(n.getDay())<0)return;
   function p(x){return String(x).padStart(2,'0');}
   if(p(n.getHours())+':'+p(n.getMinutes())!==d.hora)return;
   var hoje=n.getFullYear()+'-'+p(n.getMonth()+1)+'-'+p(n.getDate());

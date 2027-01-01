@@ -221,3 +221,5 @@ body.subject .install-help{max-width:860px}
 .suggest-item{display:flex;align-items:center;width:100%;min-height:48px;padding:10px 12px;border:1.5px dashed var(--line);border-radius:12px;margin-top:8px;background:#f7faf7;color:var(--ink);font:inherit;font-weight:700;text-align:left;cursor:pointer}
 .results a:focus-visible,.suggest-item:focus-visible,.suggest button:focus-visible,.installbtn:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 @media(max-width:640px){.installbtn{padding:8px 10px}}
+.daycheck{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:8px 14px;border-radius:99px;border:1.5px solid var(--line);background:#fff;font-weight:700;cursor:pointer}
+.daycheck input{width:20px;height:20px;accent-color:var(--dark)}
