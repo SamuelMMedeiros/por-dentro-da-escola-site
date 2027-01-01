@@ -1,4 +1,4 @@
-const C="pde-v6.2";const CORE=["/","/materias/","/professores/","/sala/","/sala/professor/","/sala/aluno/","/professor/","/conta/","/tarefa/","/assets/v5.css?v=6.2","/assets/v5.js?v=6.2","/assets/icon.svg?v=6.2","/manifest.webmanifest"];
+const C="pde-v6.4";const CORE=["/","/materias/","/professores/","/sala/","/sala/professor/","/sala/aluno/","/professor/","/conta/","/tarefa/","/trilha/","/assets/v5.css?v=6.4","/assets/v5.js?v=6.4","/assets/icon.svg?v=6.4","/manifest.webmanifest"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener("fetch",e=>{const u=new URL(e.request.url);if(e.request.method!=="GET"||u.origin!==location.origin)return;
