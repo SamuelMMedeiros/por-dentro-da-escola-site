@@ -254,7 +254,7 @@ document.querySelectorAll('[data-video]').forEach(function(btn){
     }
     if(local){
       btn.querySelector('small').textContent='Carregando a aula…';
-      var s=document.createElement('script');s.src='/videos-data.js?v=6.0';
+      var s=document.createElement('script');s.src='/videos-data.js?v=6.2';
       s.onload=function(){
         var v=document.createElement('video');
         v.controls=true;v.autoplay=true;v.playsInline=true;
@@ -377,7 +377,7 @@ function loadSupabase(){
   return new Promise(function(resolve,reject){
     if(window.supabase)return resolve(window.supabase);
     var s=document.createElement('script');
-    s.src='/assets/supabase.min.js?v=6.0';
+    s.src='/assets/supabase.min.js?v=6.2';
     s.onload=function(){resolve(window.supabase);};
     s.onerror=reject;
     document.head.appendChild(s);
@@ -520,7 +520,7 @@ document.querySelectorAll('[data-print]').forEach(function(btn){
   });
 });
 document.querySelectorAll('[data-qr]').forEach(function(el){
-  var s=document.createElement('script');s.src='/assets/qrcode.min.js?v=6.0';
+  var s=document.createElement('script');s.src='/assets/qrcode.min.js?v=6.2';
   s.onload=function(){try{new QRCode(el,{text:el.getAttribute('data-qr'),width:132,height:132});}catch(e){}};
   document.head.appendChild(s);
 });
@@ -536,6 +536,10 @@ document.querySelectorAll('[data-quiz]').forEach(function(form){
   });
 });
 
+// Links antigos de /sala/: código vai pra tela do aluno, matéria pra tela do professor
+(function(){try{var p=new URLSearchParams(location.search);
+if(location.pathname==='/sala/'&&p.get('sala'))location.replace('/sala/aluno/'+location.search);
+else if(location.pathname==='/sala/'&&p.get('materia'))location.replace('/sala/professor/'+location.search);}catch(e){}})();
 // Jogo de equipes no projetor + sala com link para alunos
 var game=document.querySelector('[data-game]');
 if(game){
@@ -650,7 +654,7 @@ if(game){
 // Autoridade no servidor continua dependendo do SQL/função da sala (Samuel) — aqui é prática supervisionada, declarado na tela.
 (function(){
   var createBtn=document.querySelector('[data-create-room]');
-  if(!createBtn)return;
+  if(!createBtn&&!document.querySelector('[data-join-room]'))return;
   var DATA={};try{DATA=JSON.parse(document.getElementById('sala-data').textContent);}catch(e){}
   var params=new URLSearchParams(location.search);
   var status=document.querySelector('[data-room-status]');
@@ -775,7 +779,7 @@ if(game){
     if(!joinedAt)joinedAt=Date.now();
     pdeSkeleton(lobby,'Conectando à sala '+code+'…');
     if(role==='aluno'){stage.hidden=false;pdeSkeleton(stage,'Entrando na sala '+code+'…');}
-    var s=document.createElement('script');s.src='/assets/supabase.min.js?v=6.0';
+    var s=document.createElement('script');s.src='/assets/supabase.min.js?v=6.2';
     s.onload=function(){
       try{
         sbClient=sbClient||window.supabase.createClient(SB_URL,SB_KEY);
@@ -858,16 +862,16 @@ if(game){
   window.addEventListener('offline',function(){
     if(roomCode)setStatus('📴 Sem internet agora. Quando voltar, a sala reconecta sozinha e sua resposta continua guardada.');
   });
-  createBtn.addEventListener('click',function(){
+  if(createBtn)createBtn.addEventListener('click',function(){
     var code=Math.random().toString(36).slice(2,8).toUpperCase();
     var materia=document.getElementById('gmateria').value,mode=document.getElementById('gmode').value;
     state.materia=materia;state.mode=mode;state.status='aguardando';state.round=0;state.locked=false;results=[];knownBeforeLock={};joinedAt=Date.now();
-    var link=location.origin+'/sala/?sala='+code+'&materia='+materia+'&mode='+mode;
+    var link=location.origin+'/sala/aluno/?sala='+code+'&materia='+materia+'&mode='+mode;
     var info=document.querySelector('[data-room-info]');info.hidden=false;
     document.querySelector('[data-room-code]').textContent=code;
     var a=document.querySelector('[data-room-link]');a.href=link;a.textContent=link;
     var qr=document.querySelector('[data-room-qr]');qr.innerHTML='';
-    var s=document.createElement('script');s.src='/assets/qrcode.min.js?v=6.0';
+    var s=document.createElement('script');s.src='/assets/qrcode.min.js?v=6.2';
     s.onload=function(){try{new QRCode(qr,{text:link,width:320,height:320});}catch(e){}};
     document.head.appendChild(s);
     try{localStorage.setItem('pde_sala_'+code,JSON.stringify({materia:materia,mode:mode,expira:Date.now()+2*60*60*1000}));}catch(e){}
@@ -993,7 +997,7 @@ if(game){
       +'<li><b>Vídeo + pausa</b> para previsão da turma.</li>'
       +'<li><b>Resumo → exemplo resolvido → erro comum</b> na página da matéria.</li>'
       +'<li><b>Prática:</b> quiz com feedback e flashcards salvos.</li>'
-      +'<li><b>Equipes:</b> rodada no <a href="/sala/?materia='+ps.value+'">jogo de equipes</a> com meta coletiva.</li>'
+      +'<li><b>Equipes:</b> rodada no <a href="/sala/professor/?materia='+ps.value+'">jogo de equipes</a> com meta coletiva.</li>'
       +'<li><b>Fechamento:</b> check de saída e QR para rever em casa.</li></ol>';
   }
   if(ps){ps.addEventListener('change',renderPlan);renderPlan();}
@@ -1066,7 +1070,7 @@ document.querySelectorAll('[data-audience]').forEach(function(btn){
       var info=document.querySelector('[data-homework-info]');info.hidden=false;
       var a=document.querySelector('[data-homework-link]');a.href=link;a.textContent=link;
       var qr=document.querySelector('[data-homework-qr]');qr.innerHTML='';
-      var s=document.createElement('script');s.src='/assets/qrcode.min.js?v=6.0';
+      var s=document.createElement('script');s.src='/assets/qrcode.min.js?v=6.2';
       s.onload=function(){try{new QRCode(qr,{text:link,width:320,height:320});}catch(e){}};
       document.head.appendChild(s);
       var st=document.querySelector('[data-homework-status]');
