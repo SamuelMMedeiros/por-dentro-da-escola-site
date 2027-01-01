@@ -21,3 +21,33 @@
   for = "/assets/*"
   [headers.values]
     Cache-Control = "public, max-age=604800"
+[[redirects]]
+  from = "/assets/icon-192.png"
+  to = "/.netlify/functions/icones?nome=icon-192.png"
+  status = 200
+  force = true
+[[redirects]]
+  from = "/assets/icon-512.png"
+  to = "/.netlify/functions/icones?nome=icon-512.png"
+  status = 200
+  force = true
+[[redirects]]
+  from = "/assets/icon-maskable-192.png"
+  to = "/.netlify/functions/icones?nome=icon-maskable-192.png"
+  status = 200
+  force = true
+[[redirects]]
+  from = "/assets/icon-maskable-512.png"
+  to = "/.netlify/functions/icones?nome=icon-maskable-512.png"
+  status = 200
+  force = true
+[[redirects]]
+  from = "/assets/apple-touch-icon.png"
+  to = "/.netlify/functions/icones?nome=apple-touch-icon.png"
+  status = 200
+  force = true
+[[redirects]]
+  from = "/assets/og-escola.png"
+  to = "/.netlify/functions/icones?nome=og-escola.png"
+  status = 200
+  force = true

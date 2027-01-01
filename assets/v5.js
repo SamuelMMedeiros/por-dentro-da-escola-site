@@ -89,25 +89,84 @@ document.querySelectorAll('[data-continue]').forEach(function(a){
   });
 })();
 
-// Busca rápida local
+// Busca rápida local com sugestões: recentes + populares ao focar, ranking
+// (título começando > título contendo > palavra-chave) e teclado ↑↓/Enter/Esc.
 document.querySelectorAll('[data-search]').forEach(function(input){
   var list=input.closest('.searchbox').querySelector('[data-search-results]');
   var index=[];
   try{index=JSON.parse(document.getElementById('pde-index').textContent);}catch(e){}
-  input.addEventListener('input',function(){
+  var POPULARES=['fotossíntese','porcentagem','sujeito e predicado','tabela periódica','Profa. Júlia'];
+  function recentes(){
+    try{var r=JSON.parse(localStorage.getItem('pde_buscas')||'[]');return Array.isArray(r)?r.slice(0,5):[];}catch(e){return[];}
+  }
+  function guardar(q){
+    try{
+      var r=recentes().filter(function(x){return norm(x)!==norm(q);});
+      r.unshift(q);localStorage.setItem('pde_buscas',JSON.stringify(r.slice(0,5)));
+    }catch(e){}
+  }
+  function renderSugestoes(){
+    list.innerHTML='';
+    var rec=recentes();
+    var termos=rec.concat(POPULARES.filter(function(t){
+      return !rec.some(function(r){return norm(r)===norm(t);});
+    })).slice(0,6);
+    var head=document.createElement('li');head.className='noresult';
+    head.textContent=rec.length?'Suas buscas recentes e sugestões:':'Sugestões para começar:';
+    list.appendChild(head);
+    termos.forEach(function(t){
+      var li=document.createElement('li'),b=document.createElement('button');
+      b.type='button';b.className='suggest-item';
+      b.textContent=(rec.indexOf(t)>-1?'↩ ':'✦ ')+t;
+      b.addEventListener('click',function(){input.value=t;buscar();input.focus();});
+      li.appendChild(b);list.appendChild(li);
+    });
+  }
+  function buscar(){
     var q=norm(input.value.trim());
     list.innerHTML='';
-    if(q.length<2)return;
-    var hits=index.filter(function(e){return norm(e.t+' '+e.k).indexOf(q)>-1;}).slice(0,8);
+    if(q.length<2){renderSugestoes();return;}
+    var hits=index.map(function(e){
+      var t=norm(e.t),k=norm(e.k),score=-1;
+      if(t.indexOf(q)===0)score=3;else if(t.indexOf(q)>-1)score=2;else if(k.indexOf(q)>-1)score=1;
+      return {e:e,score:score};
+    }).filter(function(h){return h.score>0;})
+      .sort(function(a,b){return b.score-a.score;}).slice(0,8);
     if(!hits.length){
       var li=document.createElement('li');li.className='noresult';
-      li.textContent='Nada encontrado para "'+input.value.trim()+'". Tente o nome da matéria ou do tema.';
+      li.textContent='Nada encontrado para "'+input.value.trim()+'". Tente o nome da matéria ou do tema — ou toque numa sugestão acima.';
       list.appendChild(li);return;
     }
-    hits.forEach(function(e){
+    hits.forEach(function(h){
       var li=document.createElement('li'),a=document.createElement('a');
-      a.href=e.u;a.textContent=e.t;li.appendChild(a);list.appendChild(li);
+      a.href=h.e.u;a.textContent=h.e.t;
+      a.addEventListener('click',function(){guardar(input.value.trim());});
+      li.appendChild(a);list.appendChild(li);
     });
+  }
+  input.addEventListener('input',buscar);
+  input.addEventListener('focus',function(){if(input.value.trim().length<2)renderSugestoes();});
+  input.addEventListener('keydown',function(ev){
+    var links=list.querySelectorAll('a,.suggest-item');
+    if(ev.key==='Escape'){list.innerHTML='';input.blur();return;}
+    if(!links.length)return;
+    if(ev.key==='ArrowDown'){ev.preventDefault();links[0].focus();}
+    else if(ev.key==='Enter'){
+      var first=list.querySelector('a');
+      if(first){ev.preventDefault();guardar(input.value.trim());location.href=first.href;}
+    }
+  });
+  list.addEventListener('keydown',function(ev){
+    var items=Array.prototype.slice.call(list.querySelectorAll('a,.suggest-item'));
+    var i=items.indexOf(document.activeElement);
+    if(i<0)return;
+    if(ev.key==='ArrowDown'&&items[i+1]){ev.preventDefault();items[i+1].focus();}
+    else if(ev.key==='ArrowUp'){ev.preventDefault();(items[i-1]||input).focus();}
+    else if(ev.key==='Escape'){list.innerHTML='';input.focus();}
+  });
+  var box=input.closest('.searchbox');
+  box.querySelectorAll('[data-suggest]').forEach(function(b){
+    b.addEventListener('click',function(){input.value=b.getAttribute('data-suggest');buscar();input.focus();});
   });
 });
 
@@ -1616,3 +1675,166 @@ function trilhaData(){
 })();
 /* banner offline + clique duplo */
 (function(){function b(){var e=document.querySelector('[data-offline-banner]');if(!navigator.onLine){if(!e){e=document.createElement('p');e.setAttribute('data-offline-banner','');e.setAttribute('role','status');e.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:99;background:#17211b;color:#fff;padding:14px;border-radius:14px;font-weight:700';e.textContent='Sem internet agora. O que você já abriu continua aqui; suas respostas ficam salvas neste aparelho.';document.body.appendChild(e);}}else if(e){e.remove();}}window.addEventListener('offline',b);window.addEventListener('online',b);b();document.addEventListener('click',function(ev){var t=ev.target.closest('button');if(!t||t.disabled)return;if(t.dataset.busy){ev.preventDefault();ev.stopPropagation();return;}t.dataset.busy='1';setTimeout(function(){delete t.dataset.busy;},1200);},true);})();
+
+/* v6.5: instalar (some quando instalado), compartilhar matéria, lembrete da aula do dia */
+(function(){
+'use strict';
+function instalado(){
+  return (window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||
+    window.navigator.standalone===true;
+}
+var ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||
+  (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+var promptInstalar=null;
+var botoes=document.querySelectorAll('[data-install]');
+var ajuda=document.querySelector('[data-install-help]');
+function mostrarBotao(){if(!instalado())botoes.forEach(function(b){b.hidden=false;});}
+function esconderTudo(){
+  botoes.forEach(function(b){b.hidden=true;});
+  if(ajuda)ajuda.hidden=true;
+}
+if(instalado())esconderTudo();
+else if(ios)mostrarBotao(); /* iPhone não dispara beforeinstallprompt */
+window.addEventListener('beforeinstallprompt',function(ev){
+  ev.preventDefault();promptInstalar=ev;mostrarBotao();
+});
+window.addEventListener('appinstalled',esconderTudo);
+botoes.forEach(function(btn){
+  btn.addEventListener('click',function(){
+    if(promptInstalar){
+      promptInstalar.prompt();
+      promptInstalar.userChoice.then(function(escolha){
+        if(escolha&&escolha.outcome==='accepted')esconderTudo();
+        promptInstalar=null;
+      }).catch(function(){promptInstalar=null;});
+      return;
+    }
+    if(!ajuda)return;
+    var passos=ajuda.querySelector('[data-install-steps]');
+    passos.textContent=ios
+      ? 'No iPhone/iPad: toque em Compartilhar (quadrado com seta ↑) na barra do Safari, depois em “Adicionar à Tela de Início” e confirme em “Adicionar”. O ícone da Escola aparece junto dos seus aplicativos.'
+      : 'No Android/Chrome: toque no menu ⋮ do navegador e em “Instalar aplicativo” (ou “Adicionar à tela inicial”). No computador: ícone de instalar na barra de endereço.';
+    ajuda.hidden=false;
+    var fechar=ajuda.querySelector('[data-install-close]');
+    if(fechar)fechar.focus();
+  });
+});
+if(ajuda){
+  var fecharBtn=ajuda.querySelector('[data-install-close]');
+  if(fecharBtn)fecharBtn.addEventListener('click',function(){ajuda.hidden=true;});
+}
+
+/* Compartilhar matéria: folha nativa do aparelho; sem ela, copia o link. */
+document.querySelectorAll('[data-share]').forEach(function(btn){
+  btn.addEventListener('click',function(){
+    var dados={title:btn.getAttribute('data-share-title')||document.title,
+      text:btn.getAttribute('data-share-text')||'',
+      url:btn.getAttribute('data-share-url')||location.href};
+    var fb=document.querySelector('[data-share-feedback]');
+    function copiado(){if(fb)fb.textContent='✓ Link da matéria copiado: '+dados.url;}
+    function copiar(){
+      if(navigator.clipboard&&navigator.clipboard.writeText)
+        navigator.clipboard.writeText(dados.url).then(copiado,function(){prompt('Copie o link da matéria:',dados.url);});
+      else prompt('Copie o link da matéria:',dados.url);
+    }
+    if(navigator.share){
+      navigator.share(dados).then(function(){
+        if(fb)fb.textContent='✓ Matéria compartilhada.';
+      }).catch(function(e){if(!e||e.name!=='AbortError')copiar();});
+    }else copiar();
+  });
+});
+
+/* Lembrete da aula do dia: seg–sex, turno manhã/tarde ou horário próprio.
+   Aviso neste aparelho (notificação com site/app aberto) + .ics p/ calendário. */
+var LKEY='pde_lembrete_v1';
+function lerLembrete(){
+  try{var d=JSON.parse(localStorage.getItem(LKEY)||'null');if(d&&d.hora)return d;}catch(e){}
+  return null;
+}
+function salvarLembrete(d){
+  try{if(d)localStorage.setItem(LKEY,JSON.stringify(d));else localStorage.removeItem(LKEY);}catch(e){}
+}
+var DIAS=['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
+var hojeEl=document.querySelector('[data-reminder-today]');
+if(hojeEl){
+  var agora=new Date(),dia=agora.getDay();
+  hojeEl.textContent=(dia>=1&&dia<=5)
+    ? 'Hoje é '+DIAS[dia]+': tem aula — Fundamental de manhã, Ensino Médio à tarde.'
+    : 'Hoje é '+DIAS[dia]+': fim de semana é dia do compilado das 5 aulas. O lembrete toca de segunda a sexta.';
+}
+var turnoEl=document.querySelector('[data-reminder-shift]');
+var horaEl=document.querySelector('[data-reminder-time]');
+var statusEl=document.querySelector('[data-reminder-status]');
+var onBtn=document.querySelector('[data-reminder-on]');
+var offBtn=document.querySelector('[data-reminder-off]');
+var icsBtn=document.querySelector('[data-reminder-ics]');
+function pintarLembrete(){
+  var d=lerLembrete();
+  if(d&&horaEl)horaEl.value=d.hora;
+  if(offBtn)offBtn.hidden=!d;
+  if(onBtn)onBtn.textContent=d?'🔔 Lembrete ativo às '+d.hora+' — tocar para mudar':'🔔 Ativar lembrete neste aparelho';
+  if(d&&statusEl)statusEl.textContent='✓ Lembrete ativo de segunda a sexta às '+d.hora+' neste aparelho. Para avisar mesmo com tudo fechado, baixe também o lembrete no calendário.';
+}
+if(turnoEl&&horaEl)turnoEl.addEventListener('change',function(){horaEl.value=turnoEl.value;});
+if(onBtn)onBtn.addEventListener('click',function(){
+  var hora=(horaEl&&horaEl.value)||'07:30';
+  salvarLembrete({hora:hora,ativo:true});
+  pintarLembrete();
+  if('Notification' in window&&Notification.permission==='default'){
+    Notification.requestPermission().then(function(p){
+      if(statusEl)statusEl.textContent=p==='granted'
+        ? '✓ Lembrete ativo às '+hora+', com permissão de notificação.'
+        : 'Lembrete salvo às '+hora+'. Sem permissão de notificação, o aviso aparece só com o site aberto — o lembrete no calendário resolve fechado também.';
+    }).catch(function(){});
+  }
+});
+if(offBtn)offBtn.addEventListener('click',function(){
+  salvarLembrete(null);pintarLembrete();
+  if(statusEl)statusEl.textContent='Lembrete deste aparelho desativado. O do calendário, se você baixou, apaga lá no aplicativo de calendário.';
+});
+if(icsBtn)icsBtn.addEventListener('click',function(){
+  var hora=((horaEl&&horaEl.value)||'07:30').split(':');
+  var d=new Date();d.setHours(+hora[0],+hora[1],0,0);
+  while(d.getDay()===0||d.getDay()===6||d<=new Date())d.setDate(d.getDate()+1);
+  function fmt(x){function p(n){return String(n).padStart(2,'0');}
+    return x.getFullYear()+p(x.getMonth()+1)+p(x.getDate())+'T'+p(x.getHours())+p(x.getMinutes())+'00';}
+  var fim=new Date(d.getTime()+30*60000);
+  var ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Por Dentro da Escola//Lembrete//PT-BR',
+    'BEGIN:VEVENT','UID:lembrete-aula-'+fmt(d)+'@por-dentro-da-escola',
+    'DTSTAMP:'+fmt(new Date()),'DTSTART:'+fmt(d),'DTEND:'+fmt(fim),
+    'RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR',
+    'SUMMARY:📚 Aula do dia — Por Dentro da Escola',
+    'DESCRIPTION:Hora da aula de hoje. Fundamental de manhã, Ensino Médio à tarde. https://por-dentro-da-escola.netlify.app/#aulas-da-semana',
+    'URL:https://por-dentro-da-escola.netlify.app/#aulas-da-semana',
+    'BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY','DESCRIPTION:Hora da aula do dia','END:VALARM',
+    'END:VEVENT','END:VCALENDAR'].join('\r\n');
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));
+  a.download='lembrete-aula-por-dentro-da-escola.ics';
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+  if(statusEl)statusEl.textContent='✓ Arquivo do calendário baixado (segunda a sexta às '+hora.join(':')+'). Abra o arquivo para confirmar no seu calendário.';
+});
+pintarLembrete();
+function checarLembrete(){
+  var d=lerLembrete();if(!d||!d.ativo)return;
+  var n=new Date();
+  if(n.getDay()<1||n.getDay()>5)return;
+  function p(x){return String(x).padStart(2,'0');}
+  if(p(n.getHours())+':'+p(n.getMinutes())!==d.hora)return;
+  var hoje=n.getFullYear()+'-'+p(n.getMonth()+1)+'-'+p(n.getDate());
+  try{if(localStorage.getItem('pde_lembrete_disparado')===hoje)return;
+      localStorage.setItem('pde_lembrete_disparado',hoje);}catch(e){}
+  var titulo='📚 Aula do dia — Por Dentro da Escola';
+  var corpo='Hoje é '+DIAS[n.getDay()]+': Fundamental de manhã, Ensino Médio à tarde. Bora pra aula!';
+  if('Notification' in window&&Notification.permission==='granted'&&'serviceWorker' in navigator){
+    navigator.serviceWorker.ready.then(function(reg){
+      reg.showNotification(titulo,{body:corpo,icon:'/assets/icon-192.png',badge:'/assets/icon-192.png',tag:'aula-do-dia'});
+    }).catch(function(){});
+  }else if(statusEl){
+    statusEl.textContent='🔔 '+corpo;
+  }
+}
+setInterval(checarLembrete,30000);checarLembrete();
+})();
