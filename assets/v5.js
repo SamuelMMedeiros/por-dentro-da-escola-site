@@ -374,7 +374,7 @@ if(authArea){
     if(g)g.addEventListener('click',function(){
       status.textContent='Abrindo o login do Google…';
       sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+'/conta/'}})
-        .then(function(r){if(r.error)status.textContent='✗ Não deu para abrir o Google agora: '+r.error.message;});
+        .then(function(r){if(r.error)status.textContent='✗ Não deu para abrir o Google agora. Confira a internet e tente de novo.';});
     });
     var form=authArea.querySelector('[data-auth-form]');
     if(form)form.addEventListener('submit',function(ev){
@@ -386,7 +386,7 @@ if(authArea){
         ?sb.auth.signUp({email:email,password:senha,options:{emailRedirectTo:location.origin+'/conta/'}})
         :sb.auth.signInWithPassword({email:email,password:senha});
       call.then(function(r){
-        if(r.error){status.textContent='✗ '+(action==='criar'?'Não deu para criar a conta: ':'Não deu para entrar: ')+r.error.message;return;}
+        if(r.error){status.textContent='✗ '+(action==='criar'?'Não deu para criar a conta. O e-mail pode já ter conta, ou a senha é curta demais (mínimo 6).':'E-mail ou senha incorretos, ou o e-mail ainda não foi confirmado. Confira e tente de novo.');return;}
         if(action==='criar'&&!(r.data&&r.data.session))status.textContent='✓ Conta criada! Confirme pelo e-mail que enviamos e depois volte aqui para entrar.';
         else status.textContent='✓ Pronto, você entrou.';
       }).catch(function(){status.textContent='✗ Sem conexão agora. Tente de novo em instantes.';});
@@ -442,13 +442,13 @@ document.querySelectorAll('[data-projection]').forEach(function(btn){
 });
 document.addEventListener('keydown',function(e){
   if(!document.body.classList.contains('projection'))return;
-  if(e.key==='ArrowDown'||e.key==='PageDown')window.scrollBy({top:innerHeight*0.85,behavior:'smooth'});
-  if(e.key==='ArrowUp'||e.key==='PageUp')window.scrollBy({top:-innerHeight*0.85,behavior:'smooth'});
+  if(e.key==='ArrowDown'||e.key==='PageDown')window.scrollBy({top:innerHeight*0.85,behavior:(matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth')});
+  if(e.key==='ArrowUp'||e.key==='PageUp')window.scrollBy({top:-innerHeight*0.85,behavior:(matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth')});
 });
 document.querySelectorAll('[data-print]').forEach(function(btn){
   btn.addEventListener('click',function(){
     document.body.classList.remove('print-aluno','print-professor');
-    document.body.classList.add('print-'+btn.getAttribute('data-print'));
+    document.body.classList.add('print-'+btn.getAttribute('data-print'));if(btn.getAttribute('data-print')==='professor')document.querySelectorAll('details.roteiro,details.gabarito').forEach(function(d){d.open=true;});
     window.print();
   });
 });

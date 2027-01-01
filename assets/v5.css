@@ -185,3 +185,16 @@ body.projection .gabarito,body.projection .roteiro{display:none!important}
 input.sr-only:focus-visible+label, label.toolbtn:focus-within{outline:3px solid var(--focus);outline-offset:3px}
 [data-room-qr]{background:#fff;padding:16px;border-radius:12px}
 @media(max-width:380px){.grid{grid-template-columns:1fr}}
+
+:focus-visible{outline:3px solid #92400e;outline-offset:2px;box-shadow:0 0 0 5px #fff}
+footer a{display:inline-flex;align-items:center;min-height:44px;padding:0 4px}
+.qrbox>div{background:#fff;padding:24px;width:min(368px,100%);box-sizing:border-box;border-radius:12px}
+.qrbox canvas,.qrbox img{width:100%!important;height:auto!important}
+body.projection .note,body.projection .unit p,body.projection .teacher p,body.projection .practice p{font-size:20px}
+body.projection .quiz legend{font-size:22px}
+.top{flex-wrap:wrap}.brand{min-width:0}.teacher>div{min-width:0;overflow-wrap:anywhere}
+.box p,.box li,.box dd{overflow-wrap:anywhere}
+.field,.searchbox input[type=search]{border-color:#5f7a66}.opt{border-color:#5f7a66}
+input,select,textarea{font-size:16px}
+.btn{font-weight:800}
+@media(max-width:640px){.card .prof{width:56px;height:56px}}
