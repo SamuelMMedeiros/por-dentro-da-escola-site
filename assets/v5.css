@@ -223,3 +223,24 @@ body.subject .install-help{max-width:860px}
 @media(max-width:640px){.installbtn{padding:8px 10px}}
 .daycheck{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:8px 14px;border-radius:99px;border:1.5px solid var(--line);background:#fff;font-weight:700;cursor:pointer}
 .daycheck input{width:20px;height:20px;accent-color:var(--dark)}
+
+/* Busca na navbar: barra no PC, lupa que abre campo no celular */
+.navsearch{position:relative;margin-left:auto}
+.searchtoggle{display:none;width:48px;height:48px;border-radius:99px;border:1px solid #ffffff55;background:#00000055;color:#fff;font-size:20px;cursor:pointer;align-items:center;justify-content:center}
+.searchclose{display:none;width:44px;height:44px;border:0;background:transparent;font-size:18px;cursor:pointer;color:var(--ink);flex:none}
+.navsearch-panel{display:flex;align-items:center;gap:4px}
+.navsearch-panel input[type=search]{width:240px;min-height:48px;border:2px solid #ffffff88;border-radius:99px;padding:10px 16px;font:inherit;font-size:16px;background:#fff;color:var(--ink);margin:0}
+.navresults{position:absolute;top:calc(100% + 8px);right:0;width:min(420px,92vw);background:#fff;border-radius:16px;box-shadow:0 18px 40px #0006;padding:8px;z-index:50}
+.navresults:empty{display:none}
+.navresults a{margin-top:4px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media(max-width:900px){
+ .navsearch{order:3;width:auto}
+ .searchtoggle{display:inline-flex}
+ .navsearch-panel{display:none;position:absolute;top:calc(100% + 8px);right:0;width:min(92vw,480px);background:#fff;border-radius:16px;box-shadow:0 18px 40px #0006;padding:10px;z-index:50}
+ .navsearch-panel.open{display:flex;flex-wrap:wrap}
+ .navsearch-panel input[type=search]{flex:1;min-width:0;width:auto;border-color:#5f7a66}
+ .searchclose{display:inline-flex;align-items:center;justify-content:center}
+ .navresults{position:static;width:100%;box-shadow:none;padding:0;max-height:60vh;overflow:auto}
+}
+@media(min-width:901px){.navsearch-panel{display:flex!important}}

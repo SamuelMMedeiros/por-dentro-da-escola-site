@@ -93,8 +93,19 @@ document.querySelectorAll('[data-continue]').forEach(function(a){
 // (título começando > título contendo > palavra-chave) e teclado ↑↓/Enter/Esc.
 document.querySelectorAll('[data-search]').forEach(function(input){
   var list=input.closest('.searchbox').querySelector('[data-search-results]');
-  var index=[];
-  try{index=JSON.parse(document.getElementById('pde-index').textContent);}catch(e){}
+  var index=[],indexLoading=false,indexErro=false;
+  function ensureIndex(){
+    if(index.length||indexLoading)return;
+    indexLoading=true;
+    fetch('/assets/search-index.json?v=6.6').then(function(r){if(!r.ok)throw new Error('idx');return r.json();})
+    .then(function(d){index=Array.isArray(d)?d:[];indexLoading=false;if(input.value.trim().length>=2)buscar();})
+    .catch(function(){indexLoading=false;indexErro=true;
+      list.innerHTML='';var li=document.createElement('li');li.className='noresult';
+      li.textContent='A busca não carregou agora. Confira a internet e tente de novo.';
+      var b=document.createElement('button');b.type='button';b.className='suggest-item';b.textContent='Tentar de novo';
+      b.addEventListener('click',function(){indexErro=false;ensureIndex();input.focus();});
+      li.appendChild(document.createElement('br'));li.appendChild(b);list.appendChild(li);});
+  }
   var POPULARES=['fotossíntese','porcentagem','sujeito e predicado','tabela periódica','Profa. Júlia'];
   function recentes(){
     try{var r=JSON.parse(localStorage.getItem('pde_buscas')||'[]');return Array.isArray(r)?r.slice(0,5):[];}catch(e){return[];}
@@ -173,8 +184,8 @@ document.querySelectorAll('[data-search]').forEach(function(input){
       li.appendChild(a);list.appendChild(li);
     });
   }
-  input.addEventListener('input',buscar);
-  input.addEventListener('focus',function(){if(input.value.trim().length<2)renderSugestoes();});
+  input.addEventListener('input',function(){ensureIndex();buscar();});
+  input.addEventListener('focus',function(){ensureIndex();if(input.value.trim().length<2)renderSugestoes();});
   input.addEventListener('keydown',function(ev){
     var links=list.querySelectorAll('a,.suggest-item');
     if(ev.key==='Escape'){list.innerHTML='';input.blur();return;}
@@ -198,6 +209,28 @@ document.querySelectorAll('[data-search]').forEach(function(input){
     b.addEventListener('click',function(){input.value=b.getAttribute('data-suggest');buscar();input.focus();});
   });
 });
+
+// Busca na navbar: lupa abre o campo no celular; "/" foca no PC
+(function(){
+  var toggle=document.querySelector('[data-search-toggle]'),panel=document.querySelector('[data-search-panel]'),
+      input=document.getElementById('busca-nav'),close=document.querySelector('[data-search-close]');
+  if(!toggle||!panel||!input)return;
+  function abrir(){panel.classList.add('open');toggle.setAttribute('aria-expanded','true');input.focus();}
+  function fechar(){panel.classList.remove('open');toggle.setAttribute('aria-expanded','false');
+    var r=panel.querySelector('[data-search-results]');if(r)r.innerHTML='';}
+  toggle.addEventListener('click',function(){panel.classList.contains('open')?fechar():abrir();});
+  if(close)close.addEventListener('click',function(){fechar();toggle.focus();});
+  document.addEventListener('click',function(ev){
+    if(panel.classList.contains('open')&&!ev.target.closest('.navsearch'))fechar();
+  });
+  document.addEventListener('keydown',function(ev){
+    if(ev.key==='Escape'&&panel.classList.contains('open')){fechar();toggle.focus();}
+    if(ev.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){
+      ev.preventDefault();
+      if(getComputedStyle(toggle).display!=='none')abrir();else input.focus();
+    }
+  });
+})();
 
 // Exportar / importar progresso
 document.querySelectorAll('[data-export]').forEach(function(btn){
@@ -480,7 +513,7 @@ function loadSupabase(){
   return new Promise(function(resolve,reject){
     if(window.supabase)return resolve(window.supabase);
     var s=document.createElement('script');
-    s.src='/assets/supabase.min.js?v=6.4';
+    s.src='/assets/supabase.min.js?v=6.6';
     s.onload=function(){resolve(window.supabase);};
     s.onerror=reject;
     document.head.appendChild(s);
@@ -529,7 +562,11 @@ if(authArea){
         var back=document.createElement('a');back.className='toolbtn';back.href=pdeNext;back.textContent='↩ Voltar agora para a página anterior';
         status.parentNode.insertBefore(back,status.nextSibling);
         try{sessionStorage.removeItem('pde_next');}catch(e){}
-        setTimeout(function(){location.href=pdeNext;},900);
+        (function volta(){
+          var mb=document.querySelector('[data-merge]');
+          if(mb&&!mb.hidden){setTimeout(volta,1500);return;}
+          location.href=pdeNext;
+        })();
       }
     }else{
       status.textContent='Você não está conectado. Entre ou crie conta — ou continue sem conta, tudo funciona neste aparelho.';
@@ -882,7 +919,7 @@ if(game){
     if(!joinedAt)joinedAt=Date.now();
     pdeSkeleton(lobby,'Conectando à sala '+code+'…');
     if(role==='aluno'){stage.hidden=false;pdeSkeleton(stage,'Entrando na sala '+code+'…');}
-    var s=document.createElement('script');s.src='/assets/supabase.min.js?v=6.4';
+    var s=document.createElement('script');s.src='/assets/supabase.min.js?v=6.6';
     s.onload=function(){
       try{
         sbClient=sbClient||window.supabase.createClient(SB_URL,SB_KEY);
@@ -1379,7 +1416,11 @@ var PROF_NOMES={portugues:'Português',matematica:'Matemática',ingles:'Inglês'
       });
       var del=document.createElement('button');del.type='button';del.className='toolbtn';del.textContent='✗ Excluir';
       del.addEventListener('click',function(){c.deletedAt=Date.now();c.updatedAt=Date.now();profSave(null);renderCards();});
-      row.appendChild(flip);row.appendChild(saveBtn);row.appendChild(del);
+      var rev=document.createElement('button');rev.type='button';rev.className='toolbtn';
+      function paintRev(){rev.textContent=c.revisao==='em_revisao'?'⏳ Em revisão para publicar':'Solicitar revisão para publicar';rev.setAttribute('aria-pressed',String(c.revisao==='em_revisao'));}
+      paintRev();
+      rev.addEventListener('click',function(){c.revisao=c.revisao==='em_revisao'?null:'em_revisao';c.updatedAt=Date.now();profSave(null);paintRev();});
+      row.appendChild(flip);row.appendChild(saveBtn);row.appendChild(rev);row.appendChild(del);
       div.appendChild(tag);div.appendChild(document.createElement('br'));div.appendChild(b);div.appendChild(verso);div.appendChild(row);
       box.appendChild(div);
     });
@@ -1400,7 +1441,11 @@ var PROF_NOMES={portugues:'Português',matematica:'Matemática',ingles:'Inglês'
       a.textContent='Abrir referência'+(host?' ('+host+')':'')+' ↗';
       var del=document.createElement('button');del.type='button';del.className='toolbtn';del.textContent='✗ Excluir';
       del.addEventListener('click',function(){r.deletedAt=Date.now();r.updatedAt=Date.now();profSave(null);renderRefs();});
-      row.appendChild(a);row.appendChild(del);
+      var rev2=document.createElement('button');rev2.type='button';rev2.className='toolbtn';
+      function paintRev2(){rev2.textContent=r.revisao==='em_revisao'?'⏳ Em revisão para publicar':'Solicitar revisão para publicar';rev2.setAttribute('aria-pressed',String(r.revisao==='em_revisao'));}
+      paintRev2();
+      rev2.addEventListener('click',function(){r.revisao=r.revisao==='em_revisao'?null:'em_revisao';r.updatedAt=Date.now();profSave(null);paintRev2();});
+      row.appendChild(a);row.appendChild(rev2);row.appendChild(del);
       div.appendChild(tag);div.appendChild(document.createElement('br'));div.appendChild(b);
       if(r.nota)div.appendChild(nota);
       div.appendChild(row);box.appendChild(div);
@@ -1879,4 +1924,132 @@ function checarLembrete(){
   }
 }
 setInterval(checarLembrete,30000);checarLembrete();
+
+// Área do aluno: resumo do estudo neste aparelho/conta
+(function(){
+  var box=document.querySelector('[data-aluno-resumo]');if(!box)return;
+  var salvos=Object.keys(progress.saved||{}).length;
+  var quiz=Object.keys(progress.quiz||{}).length;
+  var now=Date.now(),due=0;
+  Object.keys(progress.srs||{}).forEach(function(id){var c=progress.srs[id];if(c&&c.due&&c.due<=now)due++;});
+  box.innerHTML='';
+  var grid=document.createElement('div');grid.className='grid';
+  [[String(salvos),'flashcards salvos'],[String(due),'para revisar hoje'],[String(quiz),'quiz respondidos'],[String(progress.pontos||0),'pontos de prática']].forEach(function(par){
+    var d=document.createElement('div');d.className='unit';
+    var b=document.createElement('b');b.style.fontSize='30px';b.textContent=par[0];
+    var p=document.createElement('p');p.textContent=par[1];
+    d.appendChild(b);d.appendChild(p);grid.appendChild(d);
+  });
+  box.appendChild(grid);
+  var note=document.createElement('p');note.className='note';note.style.marginTop='10px';
+  note.textContent=progress.last&&progress.last.title
+    ? 'Você parou em: '+progress.last.title+'. Toque em Continuar logo abaixo para voltar.'
+    : 'Nenhum estudo começado ainda. Escolha uma matéria e comece — seu ponto de parada aparece aqui.';
+  box.appendChild(note);
+})();
+
+// Verificação de professor: cadastrado (autodeclarado) x verificado (selo só com aprovação manual)
+// O status "verificado" nunca nasce no cliente: ele só é lido do banco, onde só a equipe
+// (painel do Supabase) consegue gravar. Sem banco/SQL, fica pendente declarado neste aparelho.
+function verifLocal(){var p=profGet();return p.verificacao||null;}
+function paintVerif(statusRemoto){
+  var v=verifLocal();
+  var txt='Professor cadastrado (autodeclarado), sem selo.';
+  if(statusRemoto==='verificado')txt='✔ Professor verificado — demonstrou que sabe ensinar, revisão aprovada pela equipe.';
+  else if(statusRemoto==='pendente'||(v&&v.status==='pendente'))txt='⏳ Verificação solicitada — aguardando revisão da equipe (prova didática, conteúdo e conduta). Até lá, professor cadastrado (autodeclarado), sem selo.';
+  else if(statusRemoto==='recusado')txt='Verificação não aprovada desta vez. Você continua como professor cadastrado e pode solicitar de novo com outra prova didática.';
+  document.querySelectorAll('[data-verif-status]').forEach(function(el){el.textContent=txt;});
+}
+paintVerif(null);
+(function(){
+  var form=document.querySelector('[data-verif-form]');
+  // Se logado e a tabela existir, o status oficial vem do banco
+  function lerRemoto(){
+    if(!sb||!sbUser)return;
+    sb.from('escola_verificacao_professor').select('status').eq('user_id',sbUser.id).maybeSingle()
+      .then(function(r){if(!r.error&&r.data)paintVerif(r.data.status);}).catch(function(){});
+  }
+  if(document.querySelector('[data-verif-status]')){
+    loadSupabase().then(function(lib){
+      if(!sb)sb=lib.createClient(SB_URL,SB_KEY);
+      return sb.auth.getSession();
+    }).then(function(r){
+      if(r&&r.data&&r.data.session){sbUser=sbUser||r.data.session.user;lerRemoto();}
+    }).catch(function(){});
+  }
+  if(!form)return;
+  form.addEventListener('submit',function(ev){
+    ev.preventDefault();
+    var fb=document.querySelector('[data-verif-feedback]');
+    var onde=document.getElementById('verif-onde').value;
+    var objetivo=document.getElementById('verif-objetivo').value.trim();
+    var questao=document.getElementById('verif-questao').value.trim();
+    var link=document.getElementById('verif-link').value.trim();
+    if(!document.getElementById('verif-declaro').checked){fb.textContent='✗ Marque a declaração para solicitar.';return;}
+    if(objetivo.length<30){fb.textContent='✗ Escreva o objetivo de aprendizagem com um pouco mais de detalhe (o que o aluno vai conseguir fazer).';return;}
+    if(questao.length<80){fb.textContent='✗ A questão comentada ficou curta: inclua pergunta, resposta esperada e o comentário do erro mais comum.';return;}
+    if(link){
+      var u=null;try{u=new URL(link);}catch(e){}
+      if(!u||u.protocol!=='https:'||u.username||u.password){fb.textContent='✗ O link opcional precisa ser https válido — ou deixe em branco.';return;}
+      link=u.href;
+    }
+    var p=profGet();
+    p.verificacao={status:'pendente',ondeEnsina:onde,objetivo:objetivo.slice(0,500),questao:questao.slice(0,1200),linkPublico:link.slice(0,500),solicitadoEm:new Date().toISOString()};
+    p.updatedAt=Date.now();
+    profSave(null);paintVerif('pendente');
+    function registrado(onde2){fb.textContent='✓ Solicitação registrada '+onde2+'. Status: pendente de revisão da equipe (prova didática, conteúdo e conduta). O selo de verificado só entra depois da aprovação — sem documento e sem precisar de escola. Seu conteúdo segue privado até lá.';}
+    if(sb&&sbUser){
+      sb.from('escola_verificacao_professor').upsert({user_id:sbUser.id,status:'pendente',onde_ensina:onde,objetivo:objetivo,questao_comentada:questao,link_publico:link||null,solicitado_em:new Date().toISOString()})
+        .then(function(r){
+          if(r.error)registrado('neste aparelho e na sua conta (a fila de verificação no banco ainda não foi ativada — falta o SQL)');
+          else registrado('na fila de verificação');
+        }).catch(function(){registrado('neste aparelho');});
+    }else{
+      registrado('neste aparelho');
+      fb.textContent+=' Entre na sua conta para a solicitação acompanhar você e a equipe conseguir responder.';
+    }
+  });
+})();
+
+// Denúncia de conteúdo: tenta gravar no banco (insert sem leitura pública);
+// sem banco/SQL, guarda neste aparelho e oferece copiar o texto — nunca finge envio.
+(function(){
+  var form=document.querySelector('[data-denuncia-form]');if(!form)return;
+  var pag=document.getElementById('den-pagina');
+  var ref=new URLSearchParams(location.search).get('pagina');
+  if(ref&&pag)pag.value=ref.slice(0,500);
+  form.addEventListener('submit',function(ev){
+    ev.preventDefault();
+    var fb=document.querySelector('[data-denuncia-feedback]');
+    var dados={tipo:document.getElementById('den-tipo').value,
+      pagina:pag.value.trim().slice(0,500),
+      descricao:document.getElementById('den-descricao').value.trim().slice(0,1000),
+      contato:document.getElementById('den-contato').value.trim().slice(0,120)};
+    if(dados.descricao.length<10){fb.textContent='✗ Descreva um pouco mais o problema (pelo menos uma frase).';return;}
+    function guardarLocal(){
+      try{
+        var lista=JSON.parse(localStorage.getItem('pde_denuncias')||'[]');
+        lista.push(Object.assign({ts:new Date().toISOString()},dados));
+        localStorage.setItem('pde_denuncias',JSON.stringify(lista.slice(-20)));
+      }catch(e){}
+      fb.textContent='Denúncia registrada neste aparelho, mas o canal de recebimento ainda não foi ativado no banco (falta o SQL escola_denuncias). Para não se perder, copie o texto e guarde: ';
+      var b=document.createElement('button');b.type='button';b.className='toolbtn';b.textContent='Copiar texto da denúncia';
+      b.addEventListener('click',function(){
+        var texto='Denúncia Por Dentro da Escola\nTipo: '+dados.tipo+'\nPágina: '+dados.pagina+'\nDescrição: '+dados.descricao;
+        if(navigator.clipboard)navigator.clipboard.writeText(texto).then(function(){b.textContent='✓ Copiado';});
+        else prompt('Copie a denúncia:',texto);
+      });
+      fb.appendChild(b);
+    }
+    loadSupabase().then(function(lib){
+      if(!sb)sb=lib.createClient(SB_URL,SB_KEY);
+      return sb.from('escola_denuncias').insert(dados);
+    }).then(function(r){
+      if(r&&r.error){guardarLocal();return;}
+      form.reset();
+      fb.textContent='✓ Denúncia enviada. A equipe revisa e pode ocultar o conteúdo até conferir. Obrigado por avisar.';
+    }).catch(guardarLocal);
+  });
+})();
+
 })();
