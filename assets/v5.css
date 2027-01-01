@@ -15,7 +15,7 @@ a{color:inherit}
 .skip:focus{left:12px;top:12px}
 .wrap{max-width:1120px;margin:0 auto;padding:0 16px 40px;position:relative;z-index:2}
 .top{display:flex;align-items:center;gap:10px;padding:10px 12px;margin-top:10px;background:#00000066;border:1px solid #ffffff33;border-radius:18px;position:relative;z-index:3}
-.logo{width:44px;height:44px;border-radius:12px;background:var(--yel);color:var(--dark);display:grid;place-items:center;font-family:"Bricolage Grotesque";font-weight:800;font-size:22px;text-decoration:none;flex:none}
+.logo{width:44px;height:44px;border-radius:12px;display:block;text-decoration:none;flex:none;overflow:hidden}.logo img{width:44px;height:44px;display:block;border-radius:12px}
 .brand{color:#fff;line-height:1.05;text-decoration:none;text-shadow:0 1px 8px #0007}
 .brand b{font-family:"Bricolage Grotesque";font-size:20px}.brand small{opacity:.85;font-size:11px;letter-spacing:.08em}
 nav.main{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
