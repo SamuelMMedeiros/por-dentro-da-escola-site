@@ -5,11 +5,11 @@
 <meta name="theme-color" content="#14532d">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/assets/v5.css?v=5.7"></head><body class="home">
+<link rel="stylesheet" href="/assets/v5.css?v=6.0"></head><body class="home">
 <a class="skip" href="#conteudo">Pular para o conteúdo</a><div class="wrap"><header class="top"><a class="logo" href="/" aria-label="Por Dentro da Escola — início">E</a>
 <a class="brand" href="/"><small>POR DENTRO</small><br><b>da Escola</b></a>
 <nav class="main" aria-label="Principal"><a href="/materias/">Matérias</a><a href="/professores/">Professores</a><a href="/sobre/">Sobre</a><a href="/conta/">Conta</a></nav></header><main id="conteudo"><article class="box">
-<p class="crumb"><a href="/">Início</a> › Jogo de equipes</p>
+<nav class="crumb" aria-label="Trilha de navegação"><a href="/">Início</a> › <span aria-current="page">Jogo de equipes</span></nav>
 <h1 style="font-size:38px">🏆 Jogo de equipes</h1>
 <p class="lead">Um projetor, zero celular de aluno: o professor comanda, as equipes discutem e respondem juntas. Ponto nunca é tirado — errou, ouve a explicação e tenta de novo valendo menos.</p>
 <div class="progresso"><b>🔗 Criar sala com link para os alunos</b>
@@ -17,7 +17,7 @@
 <div class="toolrow"><button type="button" class="toolbtn" data-create-room>Criar sala e gerar link</button></div>
 <div data-room-info hidden><p><b>Código da sala:</b> <span data-room-code></span></p>
 <p style="overflow-wrap:anywhere"><a data-room-link href="#"></a></p>
-<div class="qrbox"><div data-room-qr aria-label="QR code da sala"></div>
+<div class="qrbox"><div data-room-qr role="img" aria-label="QR code da sala"></div>
 <button type="button" class="toolbtn" data-copy-room>Copiar link</button>
 <button type="button" class="toolbtn" data-export-results>Exportar resultado (CSV)</button>
 <button type="button" class="toolbtn" data-export-anon>Exportar anonimizado</button></div>
@@ -29,11 +29,11 @@
 <button type="button" class="toolbtn" data-room-control="encerrar">⏹ Encerrar</button>
 <button type="button" class="toolbtn" data-room-control="travar" aria-pressed="false">🔒 Travar entrada</button>
 <button type="button" class="toolbtn" data-score-full>🖥 Placar tela cheia</button></div>
-<p class="note">Pontuação: acerto = 1000 × (0,70 + 0,30 × (1 − tempo ÷ prazo)); erro = 0, nunca tira ponto; nota = soma ÷ máximo × 10. Anti-cola: alternativas embaralhadas por aluno, uma resposta por rodada e prazo com tolerância — a conferência autoritativa no servidor entra com o SQL/função da sala; até lá, este modo é prática supervisionada pelo professor.</p></div>
+<p class="note">Pontuação: acerto = 1000 × (0,70 + 0,30 × (1 − tempo ÷ prazo)); erro = 0, nunca tira ponto; nota = soma ÷ máximo × 10. Anti-cola: alternativas embaralhadas por aluno, uma resposta por rodada e prazo com tolerância — a conferência autoritativa no servidor entra com o SQL/função da sala; até lá, os controles valem no cliente/broadcast em prática supervisionada pelo professor, sem fingir autoridade de servidor.</p></div>
 <p class="note" data-room-status role="status" aria-live="polite"></p>
 <div data-lobby></div></div>
 <div class="progresso"><b>📱 Aluno: entrar numa sala</b>
-<label for="join-code"><b>Código da sala</b></label><input id="join-code" class="field" maxlength="6" style="text-transform:uppercase">
+<label for="join-code"><b>Código da sala</b></label><input id="join-code" class="field" maxlength="6" required autocapitalize="characters" autocomplete="off" spellcheck="false" aria-describedby="join-code-dica" placeholder="Ex.: K7P2QX" style="text-transform:uppercase"><p class="note" id="join-code-dica">São 6 letras e números, do jeito que aparecem no projetor.</p>
 <label for="join-nick"><b>Seu apelido</b></label><input id="join-nick" class="field" maxlength="24" placeholder="Ex.: Ana, Equipe Azul…">
 <div class="toolrow"><button type="button" class="toolbtn" data-join-room>Entrar na sala</button></div>
 <p class="note">Sem conta e sem nome completo: só apelido. Apelido passa por filtro de palavrão e de dado pessoal; o professor pode remover quem atrapalhar.  Pontuação automática: acerto = 1000 × (0,70 + 0,30 × (1 − tempo ÷ prazo)); erro vale 0 e nunca tira ponto.</p></div>
@@ -59,4 +59,4 @@
 </article></main></div><footer><p><b>Por Dentro da Escola</b> — aula no quadro, sem enrolação. Fundamental de manhã, Ensino Médio à tarde, compilado no fim de semana.</p>
 <p>Professores e imagens gerados com IA e revisados antes de publicar. Conteúdo alinhado à BNCC; na sua escola, a ordem dos temas pode mudar.</p>
 <p><a href="/acessibilidade/">Acessibilidade</a> · <a href="/sobre/">Sobre o projeto</a> · <a href="https://www.youtube.com/@escola.pordentro">YouTube @escola.pordentro</a></p></footer>
-<script src="/assets/v5.js?v=5.7" defer></script></body></html>
+<script src="/assets/v5.js?v=6.0" defer></script></body></html>
