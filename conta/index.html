@@ -8,13 +8,19 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Da Escola">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/assets/icon-192.png?v=6.5" type="image/png" sizes="192x192">
-<link rel="icon" href="/assets/icon.svg?v=6.5" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=6.5" sizes="180x180">
-<link rel="stylesheet" href="/assets/v5.css?v=6.5"><link rel="canonical" href="https://por-dentro-da-escola.netlify.app/conta/"><meta property="og:type" content="website"><meta property="og:site_name" content="Por Dentro da Escola"><meta property="og:locale" content="pt_BR"><meta property="og:title" content="Conta — Por Dentro da Escola"><meta property="og:description" content="Entre ou crie conta para salvar flashcards e progresso no Por Dentro da Escola."><meta property="og:url" content="https://por-dentro-da-escola.netlify.app/conta/"><meta property="og:image" content="https://por-dentro-da-escola.netlify.app/assets/og-escola.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Por Dentro da Escola — todas as matérias, explicadas de perto"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Conta — Por Dentro da Escola"><meta name="twitter:description" content="Entre ou crie conta para salvar flashcards e progresso no Por Dentro da Escola."><meta name="twitter:image" content="https://por-dentro-da-escola.netlify.app/assets/og-escola.png"></head><body class="home">
-<a class="skip" href="#conteudo">Pular para o conteúdo</a><div class="wrap"><header class="top"><a class="logo" href="/" aria-label="Por Dentro da Escola — início"><img src="/assets/icon.svg?v=6.5" alt="" width="44" height="44"></a>
+<link rel="icon" href="/assets/icon-192.png?v=6.6" type="image/png" sizes="192x192">
+<link rel="icon" href="/assets/icon.svg?v=6.6" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=6.6" sizes="180x180">
+<link rel="stylesheet" href="/assets/v5.css?v=6.6"><link rel="canonical" href="https://por-dentro-da-escola.netlify.app/conta/"><meta property="og:type" content="website"><meta property="og:site_name" content="Por Dentro da Escola"><meta property="og:locale" content="pt_BR"><meta property="og:title" content="Conta — Por Dentro da Escola"><meta property="og:description" content="Entre ou crie conta para salvar flashcards e progresso no Por Dentro da Escola."><meta property="og:url" content="https://por-dentro-da-escola.netlify.app/conta/"><meta property="og:image" content="https://por-dentro-da-escola.netlify.app/assets/og-escola.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Por Dentro da Escola — todas as matérias, explicadas de perto"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Conta — Por Dentro da Escola"><meta name="twitter:description" content="Entre ou crie conta para salvar flashcards e progresso no Por Dentro da Escola."><meta name="twitter:image" content="https://por-dentro-da-escola.netlify.app/assets/og-escola.png"></head><body class="home">
+<a class="skip" href="#conteudo">Pular para o conteúdo</a><div class="wrap"><header class="top"><a class="logo" href="/" aria-label="Por Dentro da Escola — início"><img src="/assets/icon.svg?v=6.6" alt="" width="44" height="44"></a>
 <a class="brand" href="/"><small>POR DENTRO</small><br><b>da Escola</b></a>
-<nav class="main" aria-label="Principal"><a href="/materias/">Matérias</a><a href="/professores/">Professores</a><a href="/sobre/">Sobre</a><a href="/conta/">Conta</a><button type="button" class="installbtn" data-install hidden>⬇ Instalar</button></nav></header>
+<nav class="main" aria-label="Principal"><a href="/materias/">Matérias</a><a href="/professores/">Professores</a><a href="/aluno/">Área do aluno</a><a href="/conta/">Conta</a><button type="button" class="installbtn" data-install hidden>⬇ Instalar</button></nav>
+<div class="navsearch searchbox"><button type="button" class="searchtoggle" data-search-toggle aria-expanded="false" aria-controls="busca-nav-painel" aria-label="Abrir busca">🔎</button>
+<div class="navsearch-panel" id="busca-nav-painel" data-search-panel>
+<label class="sr-only" for="busca-nav">Buscar matéria, tema ou professor</label>
+<input id="busca-nav" type="search" data-search placeholder="Buscar matéria, tema ou professor" autocomplete="off">
+<button type="button" class="searchclose" data-search-close aria-label="Fechar busca">✕</button>
+<ul class="results navresults" data-search-results aria-live="polite"></ul></div></div></header>
 <div class="install-help" data-install-help hidden role="dialog" aria-label="Como instalar o Por Dentro da Escola">
 <p><b>Instalar na tela inicial</b> — abre como aplicativo, com ícone e atalhos, e o essencial funciona sem internet.</p>
 <p data-install-steps></p>
@@ -74,6 +80,38 @@
 <p class="note" data-prof-feedback role="status" aria-live="polite"></p>
 <p class="note">Nome, foto, matérias e seu conteúdo ficam salvos neste aparelho e, com conta conectada, sincronizam com ela. A foto é reduzida no aparelho antes de salvar e não é publicada para outros alunos.</p>
 </form>
+
+<h2>✔ Verificação de professor</h2>
+<p class="lead">Qualquer pessoa pode se cadastrar como professor e usar o painel com conteúdo privado. Isso é <b>professor cadastrado (autodeclarado)</b> — ainda não prova que a pessoa ensina.</p>
+<div class="progresso"><b>Seu nível hoje:</b> <span data-verif-status aria-live="polite">Professor cadastrado (autodeclarado), sem selo.</span>
+<p>Para virar <b>professor verificado</b> (selo ✔ no perfil), não precisa de escola nem de documento: professor de curso livre, particular ou autônomo também pode. <b>Não pedimos nem aceitamos documento</b> — nada de CPF, RG, holerite ou foto de papelada.</p>
+<p><b>Como funciona, em 3 passos:</b></p>
+<ol>
+<li><b>Autodeclaração</b> de que você ensina (onde quiser: escola, curso livre, aulas particulares, online).</li>
+<li><b>Prova didática curta</b>: escreva um objetivo de aprendizagem e uma questão comentada da sua matéria, do jeito que você explicaria para um aluno.</li>
+<li><b>Revisão da equipe</b>: a gente confere clareza, correção do conteúdo e conduta. Link público da sua atuação (página, canal, portfólio) é opcional e ajuda, mas não é obrigatório.</li>
+</ol>
+<p>O selo só entra depois dessa revisão aprovada — nunca automaticamente. Ele diz "esta pessoa demonstrou que sabe ensinar", não "tem vínculo com tal escola".</p>
+<form data-verif-form>
+<label for="verif-onde"><b>Onde você ensina hoje</b></label>
+<select id="verif-onde" class="field">
+<option value="curso-livre">Curso livre / preparatório</option>
+<option value="particular">Aulas particulares</option>
+<option value="online">Online (canal, plataforma, redes)</option>
+<option value="escola">Escola (pública ou privada)</option>
+<option value="outro">Outro</option>
+</select>
+<label for="verif-objetivo"><b>Prova didática 1 — objetivo de aprendizagem</b></label>
+<textarea id="verif-objetivo" class="field" rows="3" maxlength="500" required placeholder="Ex.: Ao fim da aula, o aluno consegue explicar por que o oxigênio da fotossíntese vem da água."></textarea>
+<label for="verif-questao"><b>Prova didática 2 — questão comentada</b></label>
+<textarea id="verif-questao" class="field" rows="5" maxlength="1200" required placeholder="Ex.: Pergunta: ... Alternativas ou resposta esperada: ... Comentário: o erro mais comum é ... porque ..."></textarea>
+<label for="verif-link"><b>Link público da sua atuação (opcional)</b></label>
+<input id="verif-link" class="field" type="url" maxlength="500" placeholder="https://… (página, canal ou portfólio — só se quiser)">
+<label class="opt"><input type="checkbox" id="verif-declaro" required> Declaro que sou professor(a), que a prova didática é minha e que vou manter conduta adequada com alunos. Entendo que o selo só entra após revisão da equipe.</label>
+<div class="toolrow"><button type="submit" class="toolbtn">Solicitar verificação</button></div>
+<p class="note" data-verif-feedback role="status" aria-live="polite"></p>
+<p class="note">Enquanto a verificação não é aprovada, seu conteúdo continua privado (só você e seus alunos pelo link que você gerar). Conteúdo para aparecer publicamente no site passa por revisão da equipe em qualquer nível — selo não é passe livre para publicar. Guardamos só o mínimo: onde ensina, a prova didática, o link opcional e o status. Nenhum documento.</p>
+</form></div>
 <h2>🃏 Meus flashcards salvos</h2>
 <div data-saved-list><p>Você ainda não salvou nenhum flashcard. Na página da matéria, toque em “Salvar flashcard”.</p></div>
 <h2>Progresso neste aparelho</h2>
@@ -83,5 +121,5 @@
 <p class="note" data-progress-feedback aria-live="polite"></p>
 </article></main></div><footer><p><b>Por Dentro da Escola</b> — aula no quadro, sem enrolação. Fundamental de manhã, Ensino Médio à tarde, compilado no fim de semana.</p>
 <p>Professores e imagens gerados com IA e revisados antes de publicar. Conteúdo alinhado à BNCC; na sua escola, a ordem dos temas pode mudar.</p>
-<p><a href="/acessibilidade/">Acessibilidade</a> · <a href="/sobre/">Sobre o projeto</a> · <a href="https://www.youtube.com/@escola.pordentro">YouTube @escola.pordentro</a></p></footer>
-<script src="/assets/v5.js?v=6.5" defer></script></body></html>
+<p><a href="/acessibilidade/">Acessibilidade</a> · <a href="/denunciar/">Denunciar conteúdo</a> · <a href="/sobre/">Sobre o projeto</a> · <a href="https://www.youtube.com/@escola.pordentro">YouTube @escola.pordentro</a></p></footer>
+<script src="/assets/v5.js?v=6.6" defer></script></body></html>

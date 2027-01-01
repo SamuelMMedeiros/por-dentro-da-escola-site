@@ -1,5 +1,5 @@
-const C="pde-v6.5.1";
-const CORE=["/","/materias/","/professores/","/offline/","/sobre/","/acessibilidade/","/mapa/","/assets/v5.css?v=6.5","/assets/v5.js?v=6.5","/assets/icon.svg?v=6.5","/assets/icon-192.png?v=6.5","/assets/icon-512.png?v=6.5","/manifest.webmanifest"];
+const C="pde-v6.6.1";
+const CORE=["/","/materias/","/professores/","/offline/","/sobre/","/acessibilidade/","/mapa/","/assets/v5.css?v=6.6","/assets/v5.js?v=6.6","/assets/icon.svg?v=6.6","/assets/icon-192.png?v=6.6","/assets/icon-512.png?v=6.6","/manifest.webmanifest"];
 const PUBLICO=/^\/(materias|professores|extras)\/[^/]+\/$/;
 const ASSET_OK=/^\/assets\/(v5\.(css|js)|icon[^/]*\.(png|svg))$/;
 function publico(path){return CORE.indexOf(path)>-1||PUBLICO.test(path);}

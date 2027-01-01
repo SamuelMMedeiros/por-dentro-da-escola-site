@@ -1,0 +1,81 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Área do aluno — Por Dentro da Escola</title>
+<meta name="description" content="Continue estudando, veja seu progresso, revise flashcards salvos, ative o lembrete e exporte seu backup.">
+<meta name="theme-color" content="#14532d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Da Escola">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/assets/icon-192.png?v=6.6" type="image/png" sizes="192x192">
+<link rel="icon" href="/assets/icon.svg?v=6.6" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=6.6" sizes="180x180">
+<link rel="stylesheet" href="/assets/v5.css?v=6.6"><meta name="robots" content="noindex"><link rel="canonical" href="https://por-dentro-da-escola.netlify.app/aluno/"><meta property="og:type" content="website"><meta property="og:site_name" content="Por Dentro da Escola"><meta property="og:locale" content="pt_BR"><meta property="og:title" content="Área do aluno — Por Dentro da Escola"><meta property="og:description" content="Continue estudando, veja seu progresso, revise flashcards salvos, ative o lembrete e exporte seu backup."><meta property="og:url" content="https://por-dentro-da-escola.netlify.app/aluno/"><meta property="og:image" content="https://por-dentro-da-escola.netlify.app/assets/og-escola.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Por Dentro da Escola — todas as matérias, explicadas de perto"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Área do aluno — Por Dentro da Escola"><meta name="twitter:description" content="Continue estudando, veja seu progresso, revise flashcards salvos, ative o lembrete e exporte seu backup."><meta name="twitter:image" content="https://por-dentro-da-escola.netlify.app/assets/og-escola.png"></head><body class="home">
+<a class="skip" href="#conteudo">Pular para o conteúdo</a><div class="wrap"><header class="top"><a class="logo" href="/" aria-label="Por Dentro da Escola — início"><img src="/assets/icon.svg?v=6.6" alt="" width="44" height="44"></a>
+<a class="brand" href="/"><small>POR DENTRO</small><br><b>da Escola</b></a>
+<nav class="main" aria-label="Principal"><a href="/materias/">Matérias</a><a href="/professores/">Professores</a><a href="/aluno/">Área do aluno</a><a href="/conta/">Conta</a><button type="button" class="installbtn" data-install hidden>⬇ Instalar</button></nav>
+<div class="navsearch searchbox"><button type="button" class="searchtoggle" data-search-toggle aria-expanded="false" aria-controls="busca-nav-painel" aria-label="Abrir busca">🔎</button>
+<div class="navsearch-panel" id="busca-nav-painel" data-search-panel>
+<label class="sr-only" for="busca-nav">Buscar matéria, tema ou professor</label>
+<input id="busca-nav" type="search" data-search placeholder="Buscar matéria, tema ou professor" autocomplete="off">
+<button type="button" class="searchclose" data-search-close aria-label="Fechar busca">✕</button>
+<ul class="results navresults" data-search-results aria-live="polite"></ul></div></div></header>
+<div class="install-help" data-install-help hidden role="dialog" aria-label="Como instalar o Por Dentro da Escola">
+<p><b>Instalar na tela inicial</b> — abre como aplicativo, com ícone e atalhos, e o essencial funciona sem internet.</p>
+<p data-install-steps></p>
+<button type="button" class="toolbtn" data-install-close>Entendi</button></div><main id="conteudo"><article class="box">
+<nav class="crumb" aria-label="Trilha de navegação"><a href="/">Início</a> › <span aria-current="page">Área do aluno</span></nav>
+<h1 style="font-size:38px">🎒 Área do aluno</h1>
+<p class="lead">Seu estudo num lugar só: continue de onde parou, revise os flashcards salvos e cuide do seu progresso. Sem conta, tudo fica neste aparelho; com conta, acompanha você em outro celular.</p>
+<div data-aluno-resumo aria-live="polite"><p class="note">Carregando seu resumo…</p></div>
+<div class="toolrow"><a class="toolbtn" href="/materias/">📚 Escolher uma matéria</a>
+<a class="toolbtn" href="/conta/">Entrar / criar conta</a></div>
+<p class="note">Visitante estuda sem parede de login: o progresso local é seu. Ao entrar na conta, se já houver progresso nos dois lados, a gente pergunta como juntar — nada é sobrescrito sem você decidir.</p>
+<section class="tools" aria-label="Seu estudo neste aparelho">
+<div class="progresso"><b>🔔 Lembrete da aula do dia</b>
+<p data-reminder-today>De segunda a sexta tem aula: Fundamental de manhã, Ensino Médio à tarde.</p>
+<div class="toolrow">
+<label for="lembrete-turno"><b>Turno</b></label>
+<select id="lembrete-turno" class="field" data-reminder-shift style="width:auto">
+<option value="07:30">☀ Fundamental — manhã (7h30)</option>
+<option value="13:30">◐ Ensino Médio — tarde (13h30)</option>
+</select>
+<label for="lembrete-hora"><b>Horário</b></label>
+<input id="lembrete-hora" type="time" class="field" data-reminder-time value="07:30" style="width:auto">
+</div>
+<fieldset style="border:0;margin-top:10px"><legend><b>Dias do lembrete</b></legend>
+<div class="suggest" role="group" aria-label="Dias da semana do lembrete">
+<label class="daycheck"><input type="checkbox" data-reminder-day value="1" checked> Seg</label>
+<label class="daycheck"><input type="checkbox" data-reminder-day value="2" checked> Ter</label>
+<label class="daycheck"><input type="checkbox" data-reminder-day value="3" checked> Qua</label>
+<label class="daycheck"><input type="checkbox" data-reminder-day value="4" checked> Qui</label>
+<label class="daycheck"><input type="checkbox" data-reminder-day value="5" checked> Sex</label>
+</div></fieldset>
+<div class="toolrow">
+<button type="button" class="toolbtn" data-reminder-on>🔔 Ativar lembrete neste aparelho</button>
+<button type="button" class="toolbtn" data-reminder-ics>📅 Baixar lembrete no calendário</button>
+<button type="button" class="toolbtn" data-reminder-off hidden>Desativar</button>
+</div>
+<p class="note" data-reminder-status role="status" aria-live="polite">O lembrete do aparelho avisa aqui quando o site/app está aberto; para avisar mesmo fechado, baixe o lembrete no calendário do celular (segunda a sexta, no horário escolhido).</p></div>
+<div class="toolrow">
+<a class="toolbtn" href="/materias/">📚 Matérias</a><a class="toolbtn" href="/#aulas-da-semana">▶ Aula da semana</a><a class="toolbtn" href="/professor/">👩‍🏫 Painel do professor</a><a class="toolbtn" href="/sala/">🏆 Jogo de equipes</a><a class="toolbtn" href="/mapa/">🗺 Mapa do app</a>
+<a class="toolbtn" data-continue hidden href="/">↩ Continuar de onde parei</a>
+<a class="toolbtn" data-srs-notice hidden href="/materias/"></a>
+</div>
+<div class="progresso"><b>Meu progresso neste aparelho</b>
+<p>Quiz, flashcards e onde você parou ficam salvos só aqui, sem conta. Troque de celular exportando o arquivo.</p>
+<div class="toolrow"><button type="button" class="toolbtn" data-export>⬇ Exportar progresso</button>
+<label class="toolbtn" for="importar">⬆ Importar progresso</label>
+<input id="importar" type="file" accept="application/json,.json" data-import class="sr-only">
+<button type="button" class="toolbtn" data-copy-state-link>🔗 Copiar link do meu progresso (sem login)</button></div>
+<p class="note">O link guarda seu progresso nele mesmo, sem conta e sem servidor. Quem tiver o link vê esse progresso: compartilhe só com você mesmo ou com seu professor.</p>
+<p class="note" data-progress-feedback aria-live="polite"></p></div>
+<div class="progresso"><b>🃏 Meus flashcards salvos</b>
+<div data-saved-list><p>Você ainda não salvou nenhum flashcard. Na página da matéria, toque em “Salvar flashcard”.</p></div>
+<p style="margin-top:10px"><a class="toolbtn" href="/conta/">Entrar / criar conta</a></p></div>
+</section>
+</article></main></div><footer><p><b>Por Dentro da Escola</b> — aula no quadro, sem enrolação. Fundamental de manhã, Ensino Médio à tarde, compilado no fim de semana.</p>
+<p>Professores e imagens gerados com IA e revisados antes de publicar. Conteúdo alinhado à BNCC; na sua escola, a ordem dos temas pode mudar.</p>
+<p><a href="/acessibilidade/">Acessibilidade</a> · <a href="/denunciar/">Denunciar conteúdo</a> · <a href="/sobre/">Sobre o projeto</a> · <a href="https://www.youtube.com/@escola.pordentro">YouTube @escola.pordentro</a></p></footer>
+<script src="/assets/v5.js?v=6.6" defer></script></body></html>
