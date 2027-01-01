@@ -1,4 +1,4 @@
-// Por Dentro da Escola v5.7 — busca, progresso local, quiz formativo, flashcards SRS e facade de vídeo.
+// Por Dentro da Escola v6.0 — busca, progresso local, quiz formativo, flashcards SRS e facade de vídeo.
 // Sem requisição externa antes do clique no vídeo. Progresso só neste aparelho (localStorage com try/catch).
 (function(){
 'use strict';
@@ -178,8 +178,34 @@ document.querySelectorAll('[data-quiz]').forEach(function(form){
   });
 });
 
-// Flashcards: virar por clique/toque/teclado + SRS simples (acertei/errei)
-document.querySelectorAll('.flashcard').forEach(function(card){
+// Flashcards: virar + SRS + contador + desfazer última avaliação
+var flashCards=[].slice.call(document.querySelectorAll('.flashcard'));
+var flashHistory=[],flashSeen={};
+if(flashCards.length){
+  var fbar=document.createElement('div');fbar.className='toolrow';fbar.setAttribute('data-flash-toolbar','');
+  var fcount=document.createElement('span');fcount.className='note';fcount.setAttribute('role','status');fcount.setAttribute('aria-live','polite');
+  var fundo=document.createElement('button');fundo.type='button';fundo.className='toolbtn';fundo.textContent='↩ Desfazer última avaliação';fundo.disabled=true;
+  fbar.appendChild(fcount);fbar.appendChild(fundo);
+  var anchor=document.querySelector('.flashes')||flashCards[0];
+  anchor.parentNode.insertBefore(fbar,anchor);
+  window.__pdeFlashUpdate=function(current){
+    var graded=flashCards.filter(function(c){var g=c.querySelector('[data-grade]');return g&&progress.srs[g.getAttribute('data-card')];}).length;
+    fcount.textContent='🃏 '+(current?('Carta '+current+' de '+flashCards.length+' · '):'')+graded+' de '+flashCards.length+' avaliadas';
+    fundo.disabled=!flashHistory.length;
+  };
+  fundo.addEventListener('click',function(){
+    var last=flashHistory.pop();if(!last)return;
+    if(last.prev)progress.srs[last.id]=last.prev;else delete progress.srs[last.id];
+    save(progress);
+    var card=flashCards[last.index];
+    var grade=card&&card.querySelector('.grade'),status=card&&card.querySelector('.srs-status');
+    if(grade)grade.hidden=false;
+    if(status)status.textContent='↩ Avaliação desfeita. Você pode marcar de novo.';
+    window.__pdeFlashUpdate(last.index+1);
+  });
+  window.__pdeFlashUpdate(0);
+}
+flashCards.forEach(function(card,cardIndex){
   var btn=card.querySelector('[data-flash]'),grade=card.querySelector('.grade'),status=card.querySelector('.srs-status');
   var front=btn.querySelector('.flash-front'),back=btn.querySelector('.flash-back'),label=btn.querySelector('.flash-label');
   btn.addEventListener('click',function(){
@@ -187,12 +213,14 @@ document.querySelectorAll('.flashcard').forEach(function(card){
     back.hidden=showingBack;front.hidden=!showingBack;
     label.textContent=showingBack?'Frente — toque para virar':'Verso — toque para voltar';
     btn.setAttribute('aria-expanded',String(!showingBack));
+    if(window.__pdeFlashUpdate)window.__pdeFlashUpdate(cardIndex+1);
     if(grade)grade.hidden=showingBack;
     if(!showingBack&&status)status.textContent='Verso: '+back.textContent;
   });
   card.querySelectorAll('[data-grade]').forEach(function(g){
     g.addEventListener('click',function(){
       var id=g.getAttribute('data-card'),now=Date.now();
+      flashHistory.push({id:id,index:cardIndex,prev:progress.srs[id]?JSON.parse(JSON.stringify(progress.srs[id])):null});
       var c=progress.srs[id]||{reps:0,interval:0};
       if(g.getAttribute('data-grade')==='good'){
         c.reps=(c.reps||0)+1;
@@ -206,6 +234,7 @@ document.querySelectorAll('.flashcard').forEach(function(card){
       progress.srs[id]=c;
       if(!save(progress)&&status)status.textContent+=' (Este navegador não deixou salvar o progresso.)';
       if(grade)grade.hidden=true;
+      if(window.__pdeFlashUpdate)window.__pdeFlashUpdate(cardIndex+1);
     });
   });
 });
@@ -225,7 +254,7 @@ document.querySelectorAll('[data-video]').forEach(function(btn){
     }
     if(local){
       btn.querySelector('small').textContent='Carregando a aula…';
-      var s=document.createElement('script');s.src='/videos-data.js?v=5.2';
+      var s=document.createElement('script');s.src='/videos-data.js?v=6.0';
       s.onload=function(){
         var v=document.createElement('video');
         v.controls=true;v.autoplay=true;v.playsInline=true;
@@ -252,6 +281,11 @@ document.querySelectorAll('[data-level-filter]').forEach(function(btn){
 
 // Flashcards salvos (local; sincroniza com a conta quando logado)
 progress.saved=progress.saved||{};
+function pdeSkeleton(el,label){
+  if(!el)return;el.setAttribute('aria-busy','true');
+  el.innerHTML='<div class="skeleton" role="status" aria-label="'+label+'"><span></span><span></span><span></span></div><p class="note">'+label+'</p>';
+}
+function pdeSkeletonDone(el){if(el)el.removeAttribute('aria-busy');}
 function renderSaved(){
   document.querySelectorAll('[data-saved-list]').forEach(function(box){
     var ids=Object.keys(progress.saved);
@@ -287,7 +321,8 @@ document.querySelectorAll('[data-save-card]').forEach(function(btn){
     save(progress);renderSaved();syncSoon();
   });
 });
-renderSaved();
+document.querySelectorAll('[data-saved-list]').forEach(function(el){pdeSkeleton(el,'Carregando seus flashcards salvos…');});
+setTimeout(function(){renderSaved();document.querySelectorAll('[data-saved-list]').forEach(pdeSkeletonDone);},60);
 
 // Conta (Supabase universal; chave publishable é pública, proteção é RLS na tabela escola_progresso)
 var SB_URL='https://kkuvvekrkkmmidrapdsc.supabase.co';
@@ -342,25 +377,57 @@ function loadSupabase(){
   return new Promise(function(resolve,reject){
     if(window.supabase)return resolve(window.supabase);
     var s=document.createElement('script');
-    s.src='/assets/supabase.min.js?v=5.2';
+    s.src='/assets/supabase.min.js?v=6.0';
     s.onload=function(){resolve(window.supabase);};
     s.onerror=reject;
     document.head.appendChild(s);
   });
 }
+// Retorno à ação após login: links para /conta/ carregam ?next=<caminho atual> (só caminho interno)
+function pdeNextValido(n){return (typeof n==='string'&&/^\/[A-Za-z0-9\/_\-]*\/?(#[A-Za-z0-9\-_]+)?$/.test(n)&&n.indexOf('/conta')!==0)?n:null;}
+if(location.pathname!=='/conta/'){
+  document.querySelectorAll('a[href="/conta/"],a[href="/conta"]').forEach(function(a){
+    a.href='/conta/?next='+encodeURIComponent(location.pathname+location.hash);
+  });
+}
+var pdeNext=pdeNextValido(new URLSearchParams(location.search).get('next'));
+try{if(pdeNext)sessionStorage.setItem('pde_next',pdeNext);}catch(e){}
+if(!pdeNext){try{pdeNext=pdeNextValido(sessionStorage.getItem('pde_next'));}catch(e){}}
+// Olho da senha
+document.querySelectorAll('input[type="password"]').forEach(function(inp){
+  var row=document.createElement('div');row.className='toolrow';
+  var eye=document.createElement('button');eye.type='button';eye.className='toolbtn';
+  eye.textContent='👁 Mostrar senha';eye.setAttribute('aria-pressed','false');
+  eye.setAttribute('aria-label','Mostrar ou ocultar a senha digitada');
+  eye.addEventListener('click',function(){
+    var show=inp.type==='password';inp.type=show?'text':'password';
+    eye.textContent=show?'🙈 Ocultar senha':'👁 Mostrar senha';
+    eye.setAttribute('aria-pressed',String(show));inp.focus();
+  });
+  inp.parentNode.insertBefore(row,inp.nextSibling);row.appendChild(eye);
+});
 var authArea=document.querySelector('[data-auth-area]');
 if(authArea){
   var status=authArea.querySelector('[data-auth-status]');
+  if(status){var sk=document.createElement('div');sk.className='skeleton';sk.setAttribute('data-auth-skeleton','');sk.innerHTML='<span></span><span></span>';status.parentNode.insertBefore(sk,status);authArea.setAttribute('aria-busy','true');}
   var forms=authArea.querySelector('[data-auth-forms]');
   var userEl=authArea.querySelector('[data-auth-user]');
   var logged=authArea.querySelector('[data-auth-logged]');
   function showUser(user){
     sbUser=user;
+    var skel=authArea.querySelector('[data-auth-skeleton]');if(skel)skel.remove();authArea.removeAttribute('aria-busy');
     if(user){
       status.textContent='✓ Você está conectado.';
       userEl.hidden=false;userEl.textContent='Conta: '+(user.email||'');
       forms.hidden=true;logged.hidden=false;
       pullRemote();
+      if(pdeNext){
+        status.textContent='✓ Você está conectado. Voltando para onde você estava…';
+        var back=document.createElement('a');back.className='toolbtn';back.href=pdeNext;back.textContent='↩ Voltar agora para a página anterior';
+        status.parentNode.insertBefore(back,status.nextSibling);
+        try{sessionStorage.removeItem('pde_next');}catch(e){}
+        setTimeout(function(){location.href=pdeNext;},900);
+      }
     }else{
       status.textContent='Você não está conectado. Entre ou crie conta — ou continue sem conta, tudo funciona neste aparelho.';
       userEl.hidden=true;forms.hidden=false;logged.hidden=true;
@@ -373,7 +440,7 @@ if(authArea){
     var g=authArea.querySelector('[data-login-google]');
     if(g)g.addEventListener('click',function(){
       status.textContent='Abrindo o login do Google…';
-      sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+'/conta/'}})
+      sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+'/conta/'+(pdeNext?'?next='+encodeURIComponent(pdeNext):'')}})
         .then(function(r){if(r.error)status.textContent='✗ Não deu para abrir o Google agora. Confira a internet e tente de novo.';});
     });
     var form=authArea.querySelector('[data-auth-form]');
@@ -383,7 +450,7 @@ if(authArea){
       var email=form.email.value.trim(),senha=form.senha.value;
       status.textContent=action==='criar'?'Criando sua conta…':'Entrando…';
       var call=action==='criar'
-        ?sb.auth.signUp({email:email,password:senha,options:{emailRedirectTo:location.origin+'/conta/'}})
+        ?sb.auth.signUp({email:email,password:senha,options:{emailRedirectTo:location.origin+'/conta/'+(pdeNext?'?next='+encodeURIComponent(pdeNext):'')}})
         :sb.auth.signInWithPassword({email:email,password:senha});
       call.then(function(r){
         if(r.error){status.textContent='✗ '+(action==='criar'?'Não deu para criar a conta. O e-mail pode já ter conta, ou a senha é curta demais (mínimo 6).':'E-mail ou senha incorretos, ou o e-mail ainda não foi confirmado. Confira e tente de novo.');return;}
@@ -453,7 +520,7 @@ document.querySelectorAll('[data-print]').forEach(function(btn){
   });
 });
 document.querySelectorAll('[data-qr]').forEach(function(el){
-  var s=document.createElement('script');s.src='/assets/qrcode.min.js?v=5.7';
+  var s=document.createElement('script');s.src='/assets/qrcode.min.js?v=6.0';
   s.onload=function(){try{new QRCode(el,{text:el.getAttribute('data-qr'),width:132,height:132});}catch(e){}};
   document.head.appendChild(s);
 });
@@ -579,18 +646,21 @@ if(game){
 }
 
 
-// Sala com link: lobby por apelido + tempo real via Supabase Realtime (broadcast/presença).
-// Se o tempo real não conectar, o modo projetor/local acima continua funcionando e a tela declara.
+// Sala com link: estado real no cliente/broadcast (professor comanda, aluno responde).
+// Autoridade no servidor continua dependendo do SQL/função da sala (Samuel) — aqui é prática supervisionada, declarado na tela.
 (function(){
   var createBtn=document.querySelector('[data-create-room]');
   if(!createBtn)return;
+  var DATA={};try{DATA=JSON.parse(document.getElementById('sala-data').textContent);}catch(e){}
   var params=new URLSearchParams(location.search);
   var status=document.querySelector('[data-room-status]');
   var lobby=document.querySelector('[data-lobby]');
-  var players={},results=[],channel=null,roomCode=params.get('sala')||'',myRole='',myId='p'+Math.random().toString(36).slice(2,9),kickedFrom={};
-  // Limpeza de salas expiradas deste aparelho (anonimização/expiração)
+  var players={},results=[],channel=null,sbClient=null;
+  var roomCode=params.get('sala')||'',myRole='',myNick='',myId='p'+Math.random().toString(36).slice(2,9),kickedFrom={},joinedAt=0;
+  var reconnects=0,reconnectTimer=null,knownBeforeLock={},pausedAt=0;
+  var state={status:'aguardando',locked:false,lockedAt:0,round:0,materia:params.get('materia')||'biologia',mode:params.get('mode')||'quiz',startedAt:0,prazo:60};
   try{Object.keys(localStorage).forEach(function(k){if(k.indexOf('pde_sala_')===0){var v=JSON.parse(localStorage.getItem(k)||'{}');if(!v.expira||v.expira<Date.now())localStorage.removeItem(k);}});}catch(e){}
-  var BAD=['merda','bosta','caralho','porra','puta','puto','foda','foder','cuzao','cuzão','viado','bicha','piranha','vagabunda','otario','otário','idiota','imbecil','babaca','arrombado','desgracado','desgraçado','fdp','pqp','vsf','krl','xoxota','pinto','rola','buceta','cacete','corno','escroto','lixo humano','nazi','hitler'];
+  var BAD=['merda','bosta','caralho','porra','puta','puto','foda','foder','cuzao','cuzão','viado','bicha','piranha','vagabunda','otario','otário','idiota','imbecil','babaca','arrombado','desgracado','desgraçado','fdp','pqp','vsf','krl','xoxota','pinto','rola','buceta','cacete','corno','escroto','nazi','hitler'];
   function nickOk(nick){
     var n=String(nick||'').trim();
     if(n.length<2||n.length>24)return 'Apelido precisa ter de 2 a 24 letras.';
@@ -600,6 +670,54 @@ if(game){
     return '';
   }
   function setStatus(m){if(status)status.textContent=m;}
+  // Palco do aluno (injetado após a caixa de entrar)
+  var stage=document.createElement('div');stage.className='progresso';stage.setAttribute('data-student-stage','');stage.setAttribute('aria-live','polite');stage.hidden=true;
+  var joinBtnEl=document.querySelector('[data-join-room]');
+  if(joinBtnEl){var box=joinBtnEl.closest('.progresso');if(box&&box.parentNode)box.parentNode.insertBefore(stage,box.nextSibling);}
+  function myAnswer(){
+    try{return JSON.parse(localStorage.getItem('pde_resp_'+roomCode)||'null');}catch(e){return null;}
+  }
+  function shuffledOptions(q){
+    var idx=q.opcoes.map(function(o,i){return i;});
+    var seed=0,str=myId+state.round;for(var i=0;i<str.length;i++)seed=(seed*31+str.charCodeAt(i))>>>0;
+    for(var j=idx.length-1;j>0;j--){seed=(seed*1103515245+12345)>>>0;var k=seed%(j+1);var t=idx[j];idx[j]=idx[k];idx[k]=t;}
+    return idx;
+  }
+  function renderStudent(){
+    if(myRole!=='aluno')return;
+    stage.hidden=false;stage.innerHTML='';
+    var h=document.createElement('b');stage.appendChild(h);
+    var p=document.createElement('p');stage.appendChild(p);
+    if(state.status==='aguardando'){h.textContent='⏳ Você entrou na sala '+roomCode;p.textContent='Aguarde o professor iniciar a rodada. A pergunta aparece aqui, sem recarregar.';return;}
+    if(state.status==='encerrado'){h.textContent='⏹ Sala encerrada';p.textContent='O professor encerrou a sala. Obrigado por participar!';return;}
+    var d=DATA[state.materia];
+    if(!d||!d.quiz){h.textContent='Rodada '+state.round;p.textContent='Matéria da rodada não encontrada neste aparelho. Avise o professor.';return;}
+    var q=d.quiz,ans=myAnswer(),answered=ans&&ans.round===state.round;
+    h.textContent=(state.status==='pausado'?'⏸ Pausado — ':'')+'Rodada '+state.round+' · '+d.nome;
+    p.textContent=q.pergunta;
+    shuffledOptions(q).forEach(function(orig,pos){
+      var b=document.createElement('button');b.type='button';b.className='opt';
+      b.textContent=(pos+1)+'. '+q.opcoes[orig];
+      if(answered&&ans.choice===orig)b.textContent+=' ← sua resposta';
+      b.disabled=answered||state.status!=='rodando';
+      b.addEventListener('click',function(){
+        if(myAnswer()&&myAnswer().round===state.round)return;
+        var secs=state.startedAt?Math.max(0,(Date.now()-state.startedAt)/1000):state.prazo;
+        var frac=Math.min(1,secs/state.prazo);
+        var pontos=orig===q.correta?Math.round(1000*(0.70+0.30*(1-frac))):0;
+        var rec={round:state.round,choice:orig,pontos:pontos,ts:Date.now()};
+        try{localStorage.setItem('pde_resp_'+roomCode,JSON.stringify(rec));}catch(e){}
+        if(channel)channel.send({type:'broadcast',event:'resposta',payload:{id:myId,apelido:myNick,rodada:state.round,materia:state.materia,pontos:pontos,correta:orig===q.correta,ts:rec.ts}});
+        renderStudent();
+        setStatus(orig===q.correta?'✓ Resposta enviada: '+pontos+' pontos.':'Resposta enviada. Erro vale 0 e nunca tira ponto.');
+      });
+      stage.appendChild(b);
+    });
+    var note=document.createElement('p');note.className='note';
+    note.textContent=answered?('✓ Resposta da rodada '+state.round+' registrada ('+ans.pontos+' pontos). Uma resposta por rodada; aguarde o professor avançar.')
+      :(state.status==='pausado'?'⏸ O professor pausou: as alternativas estão travadas até ele retomar.':'Toque numa alternativa para responder. Acerto vale até 1000 pontos pelo tempo; erro vale 0.');
+    stage.appendChild(note);
+  }
   function renderLobby(){
     lobby.innerHTML='';
     var ids=Object.keys(players).filter(function(id){return players[id].role!=='professor';});
@@ -613,9 +731,8 @@ if(game){
         var btn=document.createElement('button');btn.type='button';btn.className='toolbtn danger';
         btn.textContent='Remover';btn.setAttribute('aria-label','Remover '+players[id].nick+' da sala');
         btn.addEventListener('click',function(){
-          if(channel)channel.send({type:'broadcast',event:'kick',payload:{id:id}});
-          delete players[id];renderLobby();
-          setStatus(players[id]?'':'Aluno removido da sala pelo professor.');
+          if(channel)channel.send({type:'broadcast',event:'kick',payload:{id:id,reason:'removido'}});
+          delete players[id];renderLobby();setStatus('Aluno removido da sala pelo professor.');
         });
         row.appendChild(btn);
       }
@@ -625,92 +742,202 @@ if(game){
   function renderRoomReport(){
     var box=document.querySelector('[data-room-report]');if(!box)return;
     box.innerHTML='';
-    if(!results.length)return;
+    if(!results.length){var e=document.createElement('p');e.className='note';e.textContent='Relatório da sala: ainda sem respostas. Inicie a rodada e as respostas dos alunos aparecem aqui.';box.appendChild(e);return;}
     var total=results.reduce(function(s,r){return s+(Number(r.pontos)||0);},0);
+    var max=results.length*1000;
     var p=document.createElement('p');
-    p.textContent='Relatório pós-aula: '+results.length+' resposta(s), '+total+' pontos no total, média '+Math.round(total/results.length)+' por resposta. Exporte o CSV anonimizado para guardar sem apelidos.';
+    p.textContent='Relatório pós-aula: '+results.length+' resposta(s), '+total+' pontos no total, média '+Math.round(total/results.length)+' por resposta, nota da turma '+(max?(total/max*10).toFixed(1).replace('.',','):'0')+'/10. Exporte o CSV anonimizado para guardar sem apelidos.';
     box.appendChild(p);
+    var byRound={};results.forEach(function(r){byRound[r.rodada||1]=(byRound[r.rodada||1]||0)+1;});
+    var p2=document.createElement('p');p2.className='note';
+    p2.textContent='Respostas por rodada: '+Object.keys(byRound).sort().map(function(k){return 'rodada '+k+': '+byRound[k];}).join(' · ');
+    box.appendChild(p2);
+  }
+  function broadcastState(){
+    if(channel)channel.send({type:'broadcast',event:'estado',payload:state});
+  }
+  function applyState(next){
+    if(!next)return;
+    state=Object.assign({},state,next);
+    var lockBtn=document.querySelector('[data-room-control="travar"]');
+    if(lockBtn){lockBtn.setAttribute('aria-pressed',String(!!state.locked));lockBtn.textContent=state.locked?'🔓 Destravar entrada':'🔒 Travar entrada';}
+    var pauseBtn=document.querySelector('[data-room-control="pausar"]');
+    if(pauseBtn)pauseBtn.textContent=state.status==='pausado'?'▶ Retomar':'⏸ Pausar';
+    // Efeito real no projetor local: trava/destrava alternativas da rodada
+    document.querySelectorAll('[data-stage] .opt').forEach(function(o){
+      if(state.status==='pausado'||state.status==='encerrado')o.disabled=true;
+      else if(state.status==='rodando'&&o.textContent.indexOf('✗')!==0)o.disabled=false;
+    });
+    renderStudent();
   }
   function connect(code,role,nick){
-    roomCode=code;myRole=role;
-    var s=document.createElement('script');s.src='/assets/supabase.min.js?v=5.7';
+    roomCode=code;myRole=role;myNick=nick;
+    if(!joinedAt)joinedAt=Date.now();
+    pdeSkeleton(lobby,'Conectando à sala '+code+'…');
+    if(role==='aluno'){stage.hidden=false;pdeSkeleton(stage,'Entrando na sala '+code+'…');}
+    var s=document.createElement('script');s.src='/assets/supabase.min.js?v=6.0';
     s.onload=function(){
       try{
-        var sb=window.supabase.createClient(SB_URL,SB_KEY);
-        channel=sb.channel('escola-sala-'+code,{config:{presence:{key:myId}}});
+        sbClient=sbClient||window.supabase.createClient(SB_URL,SB_KEY);
+        if(channel){try{sbClient.removeChannel(channel);}catch(e){}}
+        channel=sbClient.channel('escola-sala-'+code,{config:{presence:{key:myId},broadcast:{self:false}}});
         channel.on('presence',{event:'sync'},function(){
-          var state=channel.presenceState();players={};
-          Object.keys(state).forEach(function(k){var m=state[k][0]||{};players[k]={nick:m.nick||k,role:m.role||'aluno'};});
-          renderLobby();
+          var st=channel.presenceState();players={};
+          Object.keys(st).forEach(function(k){var m=st[k][0]||{};players[k]={nick:m.nick||k,role:m.role||'aluno',joinedAt:m.joinedAt||0};});
+          pdeSkeletonDone(lobby);renderLobby();
+          if(myRole==='professor'){
+            if(state.locked){
+              Object.keys(players).forEach(function(id){
+                if(players[id].role!=='professor'&&!knownBeforeLock[id]&&players[id].joinedAt>state.lockedAt){
+                  channel.send({type:'broadcast',event:'kick',payload:{id:id,reason:'travada'}});
+                  delete players[id];renderLobby();
+                  setStatus('🔒 Entrada travada: um aluno que tentou entrar agora foi barrado. Destrave para liberar.');
+                }
+              });
+            }else{
+              Object.keys(players).forEach(function(id){knownBeforeLock[id]=true;});
+            }
+            broadcastState();
+          }
         });
         channel.on('broadcast',{event:'resposta'},function(msg){
           var p=msg.payload||{};
+          if(results.some(function(r){return r.id===p.id&&r.rodada===p.rodada;}))return;
           results.push(p);renderRoomReport();
-          setStatus('Resposta recebida de '+(p.apelido||'aluno')+': '+(p.pontos||0)+' pontos.');
+          setStatus('Resposta recebida de '+(p.apelido||'aluno')+' (rodada '+(p.rodada||1)+'): '+(p.pontos||0)+' pontos.');
         });
         channel.on('broadcast',{event:'kick'},function(msg){
           if(myRole==='aluno'&&msg.payload&&msg.payload.id===myId){
             kickedFrom[code]=true;
-            try{channel.untrack();sb.removeChannel(channel);}catch(e){}
-            channel=null;players={};renderLobby();
-            setStatus('Você foi removido desta sala pelo professor.');
+            try{channel.untrack();sbClient.removeChannel(channel);}catch(e){}
+            channel=null;players={};renderLobby();stage.hidden=true;
+            setStatus(msg.payload.reason==='travada'?'🔒 A entrada desta sala está travada pelo professor. Peça para ele destravar e tente de novo.':'Você foi removido desta sala pelo professor.');
+            if(msg.payload.reason==='travada')delete kickedFrom[code];
           }
         });
-        channel.on('broadcast',{event:'controle'},function(msg){
-          var a=msg.payload&&msg.payload.action;
-          if(a)setStatus({iniciar:'▶ O professor iniciou a rodada.',pausar:'⏸ O professor pausou.',avancar:'⏭ Próxima pergunta.',encerrar:'⏹ Sala encerrada pelo professor. Obrigado por participar!',travar:'🔒 Entrada travada pelo professor.'}[a]||'');
-          if(a==='encerrar'&&myRole==='aluno'){try{channel.untrack();}catch(e){}}
+        channel.on('broadcast',{event:'estado'},function(msg){
+          if(myRole==='aluno'){
+            applyState(msg.payload);
+            setStatus({aguardando:'Você está na sala '+code+'. Aguarde o professor iniciar.',rodando:'▶ Rodada '+state.round+' aberta: responda no seu celular.',pausado:'⏸ O professor pausou a rodada.',encerrado:'⏹ Sala encerrada pelo professor. Obrigado por participar!'}[state.status]||'');
+          }
+        });
+        channel.on('broadcast',{event:'pedido-estado'},function(){
+          if(myRole==='professor')broadcastState();
         });
         channel.subscribe(function(st){
           if(st==='SUBSCRIBED'){
-            channel.track({nick:nick||role,role:role,ts:Date.now(),expira:Date.now()+2*60*60*1000});
-            setStatus(role==='professor'?'Sala aberta em tempo real. Alunos podem entrar pelo link.':'Você entrou na sala '+code+'. Aguarde o professor começar.');
-          }else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'){
-            setStatus('Tempo real não conectou agora: use o modo projetor/local acima, que funciona sem celular de aluno.');
+            reconnects=0;pdeSkeletonDone(lobby);pdeSkeletonDone(stage);
+            channel.track({nick:nick||role,role:role,joinedAt:joinedAt,expira:Date.now()+2*60*60*1000});
+            if(role==='professor'){setStatus('Sala aberta em tempo real. Alunos podem entrar pelo link.');renderRoomReport();}
+            else{setStatus('Você entrou na sala '+code+'. Aguarde o professor começar.');renderStudent();
+              channel.send({type:'broadcast',event:'pedido-estado',payload:{id:myId}});}
+          }else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED'){
+            scheduleReconnect(code,role,nick);
           }
         });
-      }catch(e){setStatus('Tempo real indisponível agora: modo projetor/local segue funcionando.');}
+      }catch(e){scheduleReconnect(code,role,nick);}
     };
-    s.onerror=function(){setStatus('Tempo real indisponível agora: modo projetor/local segue funcionando.');};
+    s.onerror=function(){scheduleReconnect(code,role,nick);};
     document.head.appendChild(s);
   }
+  function scheduleReconnect(code,role,nick){
+    if(kickedFrom[code])return;
+    reconnects++;
+    if(reconnects>6){
+      setStatus('Tempo real não conectou depois de várias tentativas: use o modo projetor/local abaixo, que funciona sem celular de aluno. Toque em entrar/criar de novo para tentar outra vez.');
+      pdeSkeletonDone(lobby);pdeSkeletonDone(stage);renderLobby();return;
+    }
+    var wait=[1000,2000,4000,8000,15000,30000][reconnects-1];
+    setStatus('🔄 Conexão da sala caiu. Reconectando… tentativa '+reconnects+' de 6 (sua resposta e seu lugar ficam guardados neste aparelho).');
+    clearTimeout(reconnectTimer);
+    reconnectTimer=setTimeout(function(){connect(code,role,nick);},wait);
+  }
+  window.addEventListener('online',function(){
+    if(channel&&roomCode&&myRole){setStatus('Internet voltou. Reconectando à sala…');reconnects=0;connect(roomCode,myRole,myNick);}
+  });
+  window.addEventListener('offline',function(){
+    if(roomCode)setStatus('📴 Sem internet agora. Quando voltar, a sala reconecta sozinha e sua resposta continua guardada.');
+  });
   createBtn.addEventListener('click',function(){
     var code=Math.random().toString(36).slice(2,8).toUpperCase();
     var materia=document.getElementById('gmateria').value,mode=document.getElementById('gmode').value;
+    state.materia=materia;state.mode=mode;state.status='aguardando';state.round=0;state.locked=false;results=[];knownBeforeLock={};joinedAt=Date.now();
     var link=location.origin+'/sala/?sala='+code+'&materia='+materia+'&mode='+mode;
     var info=document.querySelector('[data-room-info]');info.hidden=false;
     document.querySelector('[data-room-code]').textContent=code;
     var a=document.querySelector('[data-room-link]');a.href=link;a.textContent=link;
     var qr=document.querySelector('[data-room-qr]');qr.innerHTML='';
-    var s=document.createElement('script');s.src='/assets/qrcode.min.js?v=5.7';
+    var s=document.createElement('script');s.src='/assets/qrcode.min.js?v=6.0';
     s.onload=function(){try{new QRCode(qr,{text:link,width:320,height:320});}catch(e){}};
     document.head.appendChild(s);
     try{localStorage.setItem('pde_sala_'+code,JSON.stringify({materia:materia,mode:mode,expira:Date.now()+2*60*60*1000}));}catch(e){}
     connect(code,'professor','Professor');
-    renderLobby();
   });
   var copy=document.querySelector('[data-copy-room]');
   if(copy)copy.addEventListener('click',function(){
     var link=document.querySelector('[data-room-link]').href;
     if(navigator.clipboard)navigator.clipboard.writeText(link).then(function(){setStatus('✓ Link copiado.');});
   });
+  function downloadCsv(name,rows){
+    var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.map(function(r){return r.join(';');}).join('\n')],{type:'text/csv'}));
+    a.download=name;document.body.appendChild(a);a.click();a.remove();
+  }
   var exp=document.querySelector('[data-export-results]');
   if(exp)exp.addEventListener('click',function(){
-    var rows=[['apelido','pontos','quando']].concat(results.map(function(r){return [r.apelido||'',r.pontos||0,new Date(r.ts||Date.now()).toISOString()];}));
-    var csv=rows.map(function(r){return r.join(';');}).join('\n');
-    var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
-    a.download='resultado-sala.csv';document.body.appendChild(a);a.click();a.remove();
-    setStatus(results.length?'✓ Resultado exportado em CSV.':'Ainda não há respostas de alunos; exportei a planilha vazia com o cabeçalho.');
+    downloadCsv('resultado-sala.csv',[['apelido','rodada','materia','pontos','correta','quando']].concat(results.map(function(r){return [r.apelido||'',r.rodada||'',r.materia||'',r.pontos||0,r.correta?'sim':'nao',new Date(r.ts||Date.now()).toISOString()];})));
+    setStatus(results.length?'✓ Resultado exportado em CSV ('+results.length+' respostas).':'Ainda não há respostas de alunos; exportei a planilha vazia com o cabeçalho.');
   });
   var expAnon=document.querySelector('[data-export-anon]');
   if(expAnon)expAnon.addEventListener('click',function(){
-    var rows=[['participante','pontos','quando']].concat(results.map(function(r,i){return ['Aluno '+(i+1),r.pontos||0,new Date(r.ts||Date.now()).toISOString()];}));
-    var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.map(function(r){return r.join(';');}).join('\n')],{type:'text/csv'}));
-    a.download='resultado-sala-anonimizado.csv';document.body.appendChild(a);a.click();a.remove();
+    downloadCsv('resultado-sala-anonimizado.csv',[['participante','rodada','materia','pontos','correta','quando']].concat(results.map(function(r,i){return ['Aluno '+(i+1),r.rodada||'',r.materia||'',r.pontos||0,r.correta?'sim':'nao',new Date(r.ts||Date.now()).toISOString()];})));
     setStatus('✓ Resultado anonimizado exportado: sem apelidos, só Aluno 1, Aluno 2…');
   });
-  window.__pdeRoom={sendControl:function(action){if(channel)channel.send({type:'broadcast',event:'controle',payload:{action:action}});},
-    anonymize:function(){results=results.map(function(r,i){return {apelido:'Aluno '+(i+1),pontos:r.pontos,ts:r.ts};});renderRoomReport();}};
+  // Controles do professor com efeito real (cliente + broadcast)
+  document.querySelectorAll('[data-room-control]').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      var action=btn.getAttribute('data-room-control');
+      if(myRole!=='professor'&&action!=='travar'){
+        setStatus('Crie a sala primeiro: os controles valem para a sala que você abriu neste aparelho.');
+        if(!roomCode||myRole==='aluno')return;
+      }
+      if(action==='iniciar'){
+        state.materia=document.getElementById('gmateria').value;state.mode=document.getElementById('gmode').value;
+        if(state.status==='encerrado'||state.round===0)state.round=1;
+        state.status='rodando';state.startedAt=Date.now();
+        var start=document.querySelector('[data-game-start]');if(start)start.click();
+        setStatus('▶ Rodada '+state.round+' iniciada: a pergunta abriu no celular dos alunos.');
+      }else if(action==='avancar'){
+        state.round=(state.round||0)+1;state.status='rodando';state.startedAt=Date.now();
+        var start2=document.querySelector('[data-game-start]');if(start2)start2.click();
+        setStatus('⏭ Rodada '+state.round+' aberta para os alunos.');
+      }else if(action==='pausar'){
+        if(state.status==='pausado'){
+          state.status='rodando';
+          if(pausedAt&&state.startedAt)state.startedAt+=Date.now()-pausedAt;
+          pausedAt=0;setStatus('▶ Rodada retomada: alternativas liberadas de novo.');
+        }else{
+          state.status='pausado';pausedAt=Date.now();
+          setStatus('⏸ Pausado: alternativas travadas no projetor e no celular dos alunos.');
+        }
+      }else if(action==='travar'){
+        state.locked=!state.locked;state.lockedAt=state.locked?Date.now():0;
+        if(state.locked){knownBeforeLock={};Object.keys(players).forEach(function(id){knownBeforeLock[id]=true;});}
+        setStatus(state.locked?'🔒 Entrada travada: quem já está dentro continua; aluno novo é barrado.':'🔓 Entrada liberada para novos alunos.');
+      }else if(action==='encerrar'){
+        state.status='encerrado';
+        results=results.map(function(r,i){return {id:r.id,apelido:'Aluno '+(i+1),rodada:r.rodada,materia:r.materia,pontos:r.pontos,correta:r.correta,ts:r.ts};});
+        renderRoomReport();
+        setStatus('⏹ Sala encerrada: alunos foram avisados e o resultado foi anonimizado. Exporte o CSV.');
+      }
+      applyState(state);broadcastState();
+    });
+  });
+  var full=document.querySelector('[data-score-full]');
+  if(full)full.addEventListener('click',function(){
+    document.body.classList.add('projection');
+    if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(function(){});
+    var board=document.querySelector('[data-scoreboard]');if(board)board.scrollIntoView();
+  });
   var join=document.querySelector('[data-join-room]');
   if(join){
     if(roomCode)document.getElementById('join-code').value=roomCode;
@@ -720,33 +947,11 @@ if(game){
       if(code.length!==6||!nick){setStatus('Confira: o código tem 6 letras e números, e falta um apelido.');return;}
       var err=nickOk(nick);if(err){setStatus(err);return;}
       if(kickedFrom[code]){setStatus('Você foi removido desta sala e não pode voltar a ela.');return;}
+      joinedAt=Date.now();reconnects=0;
       connect(code,'aluno',nick);
     });
   }
-  renderLobby();
-})();
-
-
-// Controles do professor na sala ao vivo
-(function(){
-  var locked=false;
-  document.querySelectorAll('[data-room-control]').forEach(function(btn){
-    btn.addEventListener('click',function(){
-      var action=btn.getAttribute('data-room-control');
-      var status=document.querySelector('[data-room-status]');
-      if(action==='travar'){locked=!locked;btn.setAttribute('aria-pressed',String(locked));btn.textContent=locked?'🔓 Destravar entrada':'🔒 Travar entrada';}
-      if(status)status.textContent={iniciar:'▶ Rodada iniciada pelo professor.',pausar:'⏸ Pausado pelo professor.',avancar:'⏭ Avançando para a próxima pergunta.',encerrar:'⏹ Sala encerrada pelo professor. Exporte o resultado em CSV.',travar:locked?'🔒 Entrada travada: ninguém novo entra.':'🔓 Entrada liberada.'}[action];
-      if(window.__pdeRoom)window.__pdeRoom.sendControl(action);
-      if(action==='encerrar'&&window.__pdeRoom)window.__pdeRoom.anonymize();
-      if(action==='iniciar'){var start=document.querySelector('[data-game-start]');if(start)start.click();}
-    });
-  });
-  var full=document.querySelector('[data-score-full]');
-  if(full)full.addEventListener('click',function(){
-    document.body.classList.add('projection');
-    if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(function(){});
-    var board=document.querySelector('[data-scoreboard]');if(board)board.scrollIntoView();
-  });
+  renderLobby();renderRoomReport();
 })();
 
 
@@ -861,7 +1066,7 @@ document.querySelectorAll('[data-audience]').forEach(function(btn){
       var info=document.querySelector('[data-homework-info]');info.hidden=false;
       var a=document.querySelector('[data-homework-link]');a.href=link;a.textContent=link;
       var qr=document.querySelector('[data-homework-qr]');qr.innerHTML='';
-      var s=document.createElement('script');s.src='/assets/qrcode.min.js?v=5.7';
+      var s=document.createElement('script');s.src='/assets/qrcode.min.js?v=6.0';
       s.onload=function(){try{new QRCode(qr,{text:link,width:320,height:320});}catch(e){}};
       document.head.appendChild(s);
       var st=document.querySelector('[data-homework-status]');

@@ -198,3 +198,6 @@ body.projection .quiz legend{font-size:22px}
 input,select,textarea{font-size:16px}
 .btn{font-weight:800}
 @media(max-width:640px){.card .prof{width:56px;height:56px}}
+
+/* v6.0 skeleton de carregamento */
+.skeleton{display:grid;gap:8px;margin:10px 0}.skeleton span{display:block;height:18px;border-radius:8px;background:linear-gradient(90deg,rgba(0,0,0,.08),rgba(0,0,0,.16),rgba(0,0,0,.08));background-size:200% 100%;animation:pde-skel 1.2s infinite}.skeleton span:nth-child(2){width:72%}.skeleton span:nth-child(3){width:48%}@keyframes pde-skel{to{background-position:-200% 0}}@media(prefers-reduced-motion:reduce){.skeleton span{animation:none}}
