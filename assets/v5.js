@@ -97,7 +97,7 @@ document.querySelectorAll('[data-search]').forEach(function(input){
   function ensureIndex(){
     if(index.length||indexLoading)return;
     indexLoading=true;
-    fetch('/assets/search-index.json?v=6.6').then(function(r){if(!r.ok)throw new Error('idx');return r.json();})
+    fetch('/assets/search-index.json?v=6.7').then(function(r){if(!r.ok)throw new Error('idx');return r.json();})
     .then(function(d){index=Array.isArray(d)?d:[];indexLoading=false;if(input.value.trim().length>=2)buscar();})
     .catch(function(){indexLoading=false;indexErro=true;
       list.innerHTML='';var li=document.createElement('li');li.className='noresult';
@@ -472,6 +472,17 @@ function mergeProf(local,remote){
     });
     out[k]=Object.keys(byId).map(function(id){return byId[id];});
   });
+  var ex={};
+  ['materiais','listas','planos','glossario','checklists','enquetes'].forEach(function(k){
+    var byId={};
+    (((remote.extras||{})[k])||[]).concat(((local.extras||{})[k])||[]).forEach(function(item){
+      if(!item||!item.id)return;
+      var cur=byId[item.id];
+      if(!cur||(item.updatedAt||item.ts||0)>=(cur.updatedAt||cur.ts||0))byId[item.id]=item;
+    });
+    ex[k]=Object.keys(byId).map(function(id){return byId[id];});
+  });
+  out.extras=ex;
   return out;
 }
 function pullRemote(){
@@ -513,7 +524,7 @@ function loadSupabase(){
   return new Promise(function(resolve,reject){
     if(window.supabase)return resolve(window.supabase);
     var s=document.createElement('script');
-    s.src='/assets/supabase.min.js?v=6.6';
+    s.src='/assets/supabase.min.js?v=6.7';
     s.onload=function(){resolve(window.supabase);};
     s.onerror=reject;
     document.head.appendChild(s);
@@ -660,7 +671,7 @@ document.querySelectorAll('[data-print]').forEach(function(btn){
   });
 });
 document.querySelectorAll('[data-qr]').forEach(function(el){
-  var s=document.createElement('script');s.src='/assets/qrcode.min.js?v=6.4';
+  var s=document.createElement('script');s.src='/assets/qrcode.min.js?v=6.7';
   s.onload=function(){try{new QRCode(el,{text:el.getAttribute('data-qr'),width:132,height:132});}catch(e){}};
   document.head.appendChild(s);
 });
@@ -919,7 +930,7 @@ if(game){
     if(!joinedAt)joinedAt=Date.now();
     pdeSkeleton(lobby,'Conectando à sala '+code+'…');
     if(role==='aluno'){stage.hidden=false;pdeSkeleton(stage,'Entrando na sala '+code+'…');}
-    var s=document.createElement('script');s.src='/assets/supabase.min.js?v=6.6';
+    var s=document.createElement('script');s.src='/assets/supabase.min.js?v=6.7';
     s.onload=function(){
       try{
         sbClient=sbClient||window.supabase.createClient(SB_URL,SB_KEY);
@@ -1011,7 +1022,7 @@ if(game){
     document.querySelector('[data-room-code]').textContent=code;
     var a=document.querySelector('[data-room-link]');a.href=link;a.textContent=link;
     var qr=document.querySelector('[data-room-qr]');qr.innerHTML='';
-    var s=document.createElement('script');s.src='/assets/qrcode.min.js?v=6.4';
+    var s=document.createElement('script');s.src='/assets/qrcode.min.js?v=6.7';
     s.onload=function(){try{new QRCode(qr,{text:link,width:320,height:320});}catch(e){}};
     document.head.appendChild(s);
     try{localStorage.setItem('pde_sala_'+code,JSON.stringify({materia:materia,mode:mode,expira:Date.now()+2*60*60*1000}));}catch(e){}
@@ -1210,7 +1221,7 @@ document.querySelectorAll('[data-audience]').forEach(function(btn){
       var info=document.querySelector('[data-homework-info]');info.hidden=false;
       var a=document.querySelector('[data-homework-link]');a.href=link;a.textContent=link;
       var qr=document.querySelector('[data-homework-qr]');qr.innerHTML='';
-      var s=document.createElement('script');s.src='/assets/qrcode.min.js?v=6.4';
+      var s=document.createElement('script');s.src='/assets/qrcode.min.js?v=6.7';
       s.onload=function(){try{new QRCode(qr,{text:link,width:320,height:320});}catch(e){}};
       document.head.appendChild(s);
       var st=document.querySelector('[data-homework-status]');
@@ -1420,7 +1431,9 @@ var PROF_NOMES={portugues:'Português',matematica:'Matemática',ingles:'Inglês'
       function paintRev(){rev.textContent=c.revisao==='em_revisao'?'⏳ Em revisão para publicar':'Solicitar revisão para publicar';rev.setAttribute('aria-pressed',String(c.revisao==='em_revisao'));}
       paintRev();
       rev.addEventListener('click',function(){c.revisao=c.revisao==='em_revisao'?null:'em_revisao';c.updatedAt=Date.now();profSave(null);paintRev();});
-      row.appendChild(flip);row.appendChild(saveBtn);row.appendChild(rev);row.appendChild(del);
+      var dup=document.createElement('button');dup.type='button';dup.className='toolbtn';dup.textContent='Duplicar / adaptar';
+      dup.addEventListener('click',function(){var cp=JSON.parse(JSON.stringify(c));cp.id=profId();cp.frente=(c.frente+' (cópia)').slice(0,300);cp.ts=Date.now();cp.updatedAt=Date.now();delete cp.deletedAt;delete cp.revisao;p.flashcards.push(cp);profSave(null);renderCards();});
+      row.appendChild(flip);row.appendChild(saveBtn);row.appendChild(dup);row.appendChild(rev);row.appendChild(del);
       div.appendChild(tag);div.appendChild(document.createElement('br'));div.appendChild(b);div.appendChild(verso);div.appendChild(row);
       box.appendChild(div);
     });
@@ -1445,7 +1458,9 @@ var PROF_NOMES={portugues:'Português',matematica:'Matemática',ingles:'Inglês'
       function paintRev2(){rev2.textContent=r.revisao==='em_revisao'?'⏳ Em revisão para publicar':'Solicitar revisão para publicar';rev2.setAttribute('aria-pressed',String(r.revisao==='em_revisao'));}
       paintRev2();
       rev2.addEventListener('click',function(){r.revisao=r.revisao==='em_revisao'?null:'em_revisao';r.updatedAt=Date.now();profSave(null);paintRev2();});
-      row.appendChild(a);row.appendChild(rev2);row.appendChild(del);
+      var dup2=document.createElement('button');dup2.type='button';dup2.className='toolbtn';dup2.textContent='Duplicar / adaptar';
+      dup2.addEventListener('click',function(){var cp=JSON.parse(JSON.stringify(r));cp.id=profId();cp.titulo=(r.titulo+' (cópia)').slice(0,120);cp.ts=Date.now();cp.updatedAt=Date.now();delete cp.deletedAt;delete cp.revisao;p.referencias.push(cp);profSave(null);renderRefs();});
+      row.appendChild(a);row.appendChild(dup2);row.appendChild(rev2);row.appendChild(del);
       div.appendChild(tag);div.appendChild(document.createElement('br'));div.appendChild(b);
       if(r.nota)div.appendChild(nota);
       div.appendChild(row);box.appendChild(div);
@@ -1530,7 +1545,7 @@ function trilhaEncode(t){
   var raw=JSON.stringify(t);
   return btoa(unescape(encodeURIComponent(raw))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 }
-function trilhaLink(t){return location.origin+'/trilha/#t='+trilhaEncode(t);}
+function trilhaLink(t){var pub=Object.assign({},t);delete pub.notaAula;return location.origin+'/trilha/#t='+trilhaEncode(pub);}
 function trilhaData(){
   try{return JSON.parse(document.getElementById('trilha-data').textContent);}catch(e){return {};}
 }
@@ -1605,9 +1620,11 @@ function trilhaData(){
       var qrWrap=document.createElement('div');qrWrap.className='qrbox';
       var qr=document.createElement('div');qr.setAttribute('role','img');qr.setAttribute('aria-label','QR code da trilha '+t.titulo);
       qrWrap.appendChild(qr);
-      div.appendChild(b);div.appendChild(info);div.appendChild(row);div.appendChild(qrWrap);
+      div.appendChild(b);div.appendChild(info);
+      if(t.notaAula){var nota=document.createElement('p');nota.className='note';nota.textContent='📝 Nota de aula (só você): '+t.notaAula;div.appendChild(nota);}
+      div.appendChild(row);div.appendChild(qrWrap);
       box.appendChild(div);
-      var s=document.createElement('script');s.src='/assets/qrcode.min.js?v=6.4';
+      var s=document.createElement('script');s.src='/assets/qrcode.min.js?v=6.7';
       s.onload=function(){try{new QRCode(qr,{text:link,width:220,height:220});}catch(e){}};
       document.head.appendChild(s);
     });
@@ -1619,16 +1636,17 @@ function trilhaData(){
     if(!slug){fb.textContent='✗ Escolha suas matérias na conta primeiro.';return;}
     var titulo=document.getElementById('tr-titulo').value.trim();
     var instrucao=document.getElementById('tr-instrucao').value.trim();
+    var notaAula=(document.getElementById('tr-nota')||{value:''}).value.trim();
     var marcados=Array.prototype.map.call(form.querySelectorAll('input[name=trilha-item]:checked'),function(c){return c.value;});
     if(!titulo){fb.textContent='✗ Dê um título para a trilha.';return;}
     if(!marcados.length){fb.textContent='✗ Marque pelo menos um conteúdo para o aluno estudar.';return;}
     var itens=marcados.map(function(v){return snapshot(slug,v);}).filter(Boolean);
-    var t={id:profId(),titulo:titulo.slice(0,100),instrucao:instrucao.slice(0,300),materia:slug,
+    var t={id:profId(),titulo:titulo.slice(0,100),instrucao:instrucao.slice(0,300),notaAula:notaAula.slice(0,500),materia:slug,
            professor:p.nome||'',itens:itens,ts:Date.now(),updatedAt:Date.now()};
     if(trilhaLink(t).length>7000){fb.textContent='✗ Essa trilha ficou grande demais para caber num link. Desmarque alguns itens (principalmente unidades longas) e tente de novo.';return;}
     p.trilhas.push(t);
     if(profSave(fb,'✓ Trilha criada. Copie o link ou projete o QR abaixo para os alunos.')){
-      document.getElementById('tr-titulo').value='';document.getElementById('tr-instrucao').value='';
+      document.getElementById('tr-titulo').value='';document.getElementById('tr-instrucao').value='';var _tn=document.getElementById('tr-nota');if(_tn)_tn.value='';
       form.querySelectorAll('input[name=trilha-item]:checked').forEach(function(c){c.checked=false;});
       renderTrilhas();
     }else p.trilhas.pop();
@@ -2050,6 +2068,141 @@ paintVerif(null);
       fb.textContent='✓ Denúncia enviada. A equipe revisa e pode ocultar o conteúdo até conferir. Obrigado por avisar.';
     }).catch(guardarLocal);
   });
+})();
+
+
+// Ferramentas leves do professor: material, lista imprimível, plano, glossário,
+// checklist e enquete — texto curto local/conta, sem upload/chat/vídeo.
+(function(){
+  if(!document.querySelector('[data-extra-form]'))return;
+  var p=profGet();
+  p.extras=p.extras&&typeof p.extras==='object'?p.extras:{};
+  ['materiais','listas','planos','glossario','checklists','enquetes'].forEach(function(k){
+    p.extras[k]=Array.isArray(p.extras[k])?p.extras[k]:[];
+  });
+  function vivos(k){return p.extras[k].filter(function(x){return !x.deletedAt;});}
+  function imprimir(titulo,linhas){
+    var w=window.open('','_blank');
+    if(!w){alert('O navegador bloqueou a janela de impressão. Libere pop-ups para este site e tente de novo.');return;}
+    var esc=function(t){return String(t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
+    w.document.write('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>'+esc(titulo)+'</title>'+
+      '<style>body{font-family:system-ui,sans-serif;margin:32px;line-height:1.6;color:#111}h1{font-size:24px}li{margin:14px 0}.linha{border-bottom:1px solid #bbb;height:28px}</style></head><body>'+
+      '<h1>'+esc(titulo)+'</h1><p>Por Dentro da Escola'+(p.materiaAtiva?' · '+(PROF_NOMES[p.materiaAtiva]||p.materiaAtiva):'')+'</p><ol>'+
+      linhas.map(function(l){return '<li>'+esc(l)+'<div class="linha"></div></li>';}).join('')+
+      '</ol><script>window.print()<\/script></body></html>');
+    w.document.close();
+  }
+  function btn(txt,fn){var b=document.createElement('button');b.type='button';b.className='toolbtn';b.textContent=txt;b.addEventListener('click',fn);return b;}
+  function render(k){
+    var box=document.querySelector('[data-extra-list="'+k+'"]');if(!box)return;
+    box.innerHTML='';
+    var lista=vivos(k);
+    if(k==='glossario'){
+      var q=norm((document.querySelector('[data-glossario-busca]')||{}).value||'');
+      if(q)lista=lista.filter(function(x){return norm(x.titulo+' '+x.texto).indexOf(q)>-1;});
+      lista=lista.slice().sort(function(a,b){return a.titulo.localeCompare(b.titulo,'pt-BR');});
+    }else lista=lista.slice().reverse();
+    if(!lista.length){var e=document.createElement('p');e.className='note';e.textContent='Nada aqui ainda. Salve o primeiro no formulário acima.';box.appendChild(e);return;}
+    lista.forEach(function(item){
+      var div=document.createElement('div');div.className='ownitem';
+      var b=document.createElement('b');b.textContent=item.titulo;div.appendChild(b);
+      var row=document.createElement('div');row.className='toolrow';
+      if(k==='materiais'||k==='glossario'){
+        var t=document.createElement('p');t.textContent=item.texto;div.appendChild(t);
+        row.appendChild(btn('🖨 Imprimir',function(){imprimir(item.titulo,[item.texto]);}));
+      }
+      if(k==='listas'){
+        var ex=item.texto.split('\n').map(function(l){return l.trim();}).filter(Boolean);
+        var info=document.createElement('p');info.textContent=ex.length+' exercícios · gabarito privado (não sai na folha do aluno)';div.appendChild(info);
+        row.appendChild(btn('🖨 Folha do aluno (sem gabarito)',function(){
+          imprimir(item.titulo,ex.map(function(l){return l.split('|')[0].trim();}));
+        }));
+        row.appendChild(btn('🔑 Imprimir gabarito (só você)',function(){
+          imprimir(item.titulo+' — GABARITO',ex.map(function(l){var a=l.split('|');return a[0].trim()+' → '+(a[1]?a[1].trim():'(sem resposta anotada)');}));
+        }));
+      }
+      if(k==='planos'){
+        [['Objetivo',item.objetivo],['Abertura',item.abertura],['Desenvolvimento',item.desenvolvimento],['Fechamento',item.fechamento]].forEach(function(par){
+          if(!par[1])return;var t=document.createElement('p');t.textContent=par[0]+': '+par[1];div.appendChild(t);
+        });
+        row.appendChild(btn('🖨 Imprimir plano',function(){
+          imprimir(item.titulo,['Objetivo: '+(item.objetivo||''),'Abertura: '+(item.abertura||''),'Desenvolvimento: '+(item.desenvolvimento||''),'Fechamento: '+(item.fechamento||'')]);
+        }));
+      }
+      if(k==='checklists'){
+        item.feitos=item.feitos||{};
+        var itens=item.texto.split('\n').map(function(l){return l.trim();}).filter(Boolean);
+        var prog=document.createElement('p');div.appendChild(prog);
+        function paintProg(){
+          var n=itens.filter(function(_,i){return item.feitos[i];}).length;
+          prog.textContent=n+' de '+itens.length+' feitos'+(n===itens.length&&itens.length?' ✓ tudo pronto':'');
+        }
+        itens.forEach(function(txt,i){
+          var lab=document.createElement('label');lab.className='opt';
+          var cb=document.createElement('input');cb.type='checkbox';cb.checked=!!item.feitos[i];
+          cb.addEventListener('change',function(){item.feitos[i]=cb.checked;item.updatedAt=Date.now();profSave(null);paintProg();});
+          lab.appendChild(cb);lab.appendChild(document.createTextNode(' '+txt));div.appendChild(lab);
+        });
+        paintProg();
+      }
+      if(k==='enquetes'){
+        item.votos=item.votos||{};
+        var ops=item.texto.split('\n').map(function(l){return l.trim();}).filter(Boolean).slice(0,6);
+        var total=function(){return ops.reduce(function(a,_,i){return a+(item.votos[i]||0);},0);};
+        ops.forEach(function(op,i){
+          var r=document.createElement('div');r.className='toolrow';
+          var lab=document.createElement('span');
+          function paint(){var t=total();lab.textContent=op+' — '+(item.votos[i]||0)+' voto(s)'+(t?' ('+Math.round((item.votos[i]||0)/t*100)+'%)':'');}
+          paint();
+          r.appendChild(btn('+1 voto',function(){item.votos[i]=(item.votos[i]||0)+1;item.updatedAt=Date.now();profSave(null);render(k);}));
+          r.appendChild(lab);div.appendChild(r);
+        });
+        row.appendChild(btn('Zerar votos',function(){item.votos={};item.updatedAt=Date.now();profSave(null);render(k);}));
+      }
+      row.appendChild(btn('Duplicar / adaptar',function(){
+        var copia=JSON.parse(JSON.stringify(item));
+        copia.id=profId();copia.titulo=(item.titulo+' (cópia)').slice(0,160);
+        copia.ts=Date.now();copia.updatedAt=Date.now();delete copia.deletedAt;
+        if(k==='checklists')copia.feitos={};
+        if(k==='enquetes')copia.votos={};
+        p.extras[k].push(copia);profSave(null);render(k);
+      }));
+      row.appendChild(btn('✗ Excluir',function(){item.deletedAt=Date.now();item.updatedAt=Date.now();profSave(null);render(k);}));
+      div.appendChild(row);box.appendChild(div);
+    });
+  }
+  document.querySelectorAll('[data-extra-form]').forEach(function(form){
+    var k=form.getAttribute('data-extra-form');
+    form.addEventListener('submit',function(ev){
+      ev.preventDefault();
+      var fb=form.querySelector('[data-extra-feedback]');
+      var get=function(n){var el=form.elements[n];return el?el.value.trim():'';};
+      var titulo=get('titulo');
+      if(!titulo){fb.textContent='✗ Dê um título.';return;}
+      if(vivos(k).length>=200){fb.textContent='✗ Limite de 200 itens aqui. Exclua os antigos.';return;}
+      var item={id:profId(),titulo:titulo.slice(0,160),materia:p.materiaAtiva||'',ts:Date.now(),updatedAt:Date.now()};
+      if(k==='planos'){
+        item.objetivo=get('objetivo').slice(0,400);item.abertura=get('abertura').slice(0,400);
+        item.desenvolvimento=get('desenvolvimento').slice(0,800);item.fechamento=get('fechamento').slice(0,400);
+        if(!item.objetivo&&!item.desenvolvimento){fb.textContent='✗ Escreva pelo menos objetivo ou desenvolvimento.';return;}
+      }else{
+        item.texto=get('texto');
+        if(!item.texto){fb.textContent='✗ Preencha o texto.';return;}
+        if(k==='enquetes'){
+          var ops=item.texto.split('\n').map(function(l){return l.trim();}).filter(Boolean);
+          if(ops.length<2){fb.textContent='✗ Enquete precisa de pelo menos 2 opções, uma por linha.';return;}
+          item.texto=ops.slice(0,6).join('\n');item.votos={};
+        }
+        if(k==='checklists')item.feitos={};
+      }
+      p.extras[k].push(item);
+      if(profSave(fb,'✓ Salvo. Fica neste aparelho e sincroniza com a sua conta.')){form.reset();render(k);}
+      else p.extras[k].pop();
+    });
+    render(k);
+  });
+  var gb=document.querySelector('[data-glossario-busca]');
+  if(gb)gb.addEventListener('input',function(){render('glossario');});
 })();
 
 })();
