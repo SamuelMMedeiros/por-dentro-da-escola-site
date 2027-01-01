@@ -201,3 +201,12 @@ input,select,textarea{font-size:16px}
 
 /* v6.0 skeleton de carregamento */
 .skeleton{display:grid;gap:8px;margin:10px 0}.skeleton span{display:block;height:18px;border-radius:8px;background:linear-gradient(90deg,rgba(0,0,0,.08),rgba(0,0,0,.16),rgba(0,0,0,.08));background-size:200% 100%;animation:pde-skel 1.2s infinite}.skeleton span:nth-child(2){width:72%}.skeleton span:nth-child(3){width:48%}@keyframes pde-skel{to{background-position:-200% 0}}@media(prefers-reduced-motion:reduce){.skeleton span{animation:none}}
+
+/* v6.4 perfil do professor */
+.teacher .prof-foto{width:84px;height:84px;border-radius:50%;object-fit:cover;flex:none;border:3px solid var(--primary,#14532d)}
+.chips button.chip{min-height:44px;cursor:pointer;font:inherit}
+.chips button.chip[aria-pressed=true]{background:var(--primary,#14532d);color:#fff;border-color:var(--primary,#14532d)}
+textarea.field{resize:vertical}
+.ownitem{border:1.5px solid var(--line);border-radius:16px;padding:14px;margin-top:10px;background:#fff}
+.ownitem b{font-family:"Bricolage Grotesque";font-size:17px;overflow-wrap:anywhere}
+.ownitem p{color:var(--mut);font-size:14.5px;margin-top:4px;overflow-wrap:anywhere}

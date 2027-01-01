@@ -25,7 +25,7 @@ function stateToLink(){
     try{
       var d=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')))));
       if(d&&typeof d==='object'&&typeof d.quiz==='object'&&typeof d.srs==='object'){
-        progress={v:1,last:d.last||null,quiz:d.quiz||{},srs:d.srs||{},saved:d.saved||{},pontos:d.pontos||0};
+        progress={v:1,last:d.last||null,quiz:d.quiz||{},srs:d.srs||{},saved:d.saved||{},pontos:d.pontos||0,professor:d.professor||null};
         save(progress);
         history.replaceState(null,'',location.pathname+location.search);
         var fb=document.querySelector('[data-progress-feedback]');
@@ -134,7 +134,7 @@ document.querySelectorAll('[data-import]').forEach(function(input){
     file.text().then(function(text){
       var d=JSON.parse(text);
       if(!d||typeof d!=='object'||typeof d.srs!=='object'||typeof d.quiz!=='object')throw new Error('formato');
-      progress={v:1,last:d.last||null,quiz:d.quiz||{},srs:d.srs||{}};
+      progress={v:1,last:d.last||null,quiz:d.quiz||{},srs:d.srs||{},saved:d.saved||{},pontos:d.pontos||0,professor:d.professor||null};
       if(!save(progress))throw new Error('storage');
       if(fb)fb.textContent='✓ Progresso importado. Recarregando para mostrar onde você parou…';
       setTimeout(function(){location.reload();},700);
@@ -254,7 +254,7 @@ document.querySelectorAll('[data-video]').forEach(function(btn){
     }
     if(local){
       btn.querySelector('small').textContent='Carregando a aula…';
-      var s=document.createElement('script');s.src='/videos-data.js?v=6.2';
+      var s=document.createElement('script');s.src='/videos-data.js?v=6.4';
       s.onload=function(){
         var v=document.createElement('video');
         v.controls=true;v.autoplay=true;v.playsInline=true;
@@ -338,7 +338,21 @@ function syncNow(){
       setSync('✓ Progresso sincronizado com a sua conta.');return true;
     }).catch(function(){setSync('Sem conexão agora: progresso salvo neste aparelho e sincroniza depois.');return false;});
 }
-function hasData(d){return d&&((d.saved&&Object.keys(d.saved).length)||(d.srs&&Object.keys(d.srs).length)||(d.quiz&&Object.keys(d.quiz).length));}
+function hasData(d){return d&&((d.saved&&Object.keys(d.saved).length)||(d.srs&&Object.keys(d.srs).length)||(d.quiz&&Object.keys(d.quiz).length)||(d.professor&&(d.professor.nome||(d.professor.materias&&d.professor.materias.length)||(d.professor.flashcards&&d.professor.flashcards.length)||(d.professor.referencias&&d.professor.referencias.length))));}
+function mergeProf(local,remote){
+  if(!remote)return local||null;if(!local)return remote;
+  var out=(local.updatedAt||0)>=(remote.updatedAt||0)?Object.assign({},remote,local):Object.assign({},local,remote);
+  ['flashcards','referencias','trilhas'].forEach(function(k){
+    var byId={};
+    (remote[k]||[]).concat(local[k]||[]).forEach(function(item){
+      if(!item||!item.id)return;
+      var cur=byId[item.id];
+      if(!cur||(item.updatedAt||item.ts||0)>=(cur.updatedAt||cur.ts||0))byId[item.id]=item;
+    });
+    out[k]=Object.keys(byId).map(function(id){return byId[id];});
+  });
+  return out;
+}
 function pullRemote(){
   if(!sb||!sbUser)return;
   sb.from('escola_progresso').select('dados').eq('user_id',sbUser.id).maybeSingle().then(function(r){
@@ -357,8 +371,9 @@ function pullRemote(){
               progress.srs=Object.assign({},remote.srs||{},progress.srs||{});
               progress.quiz=Object.assign({},remote.quiz||{},progress.quiz||{});
               if(!progress.last&&remote.last)progress.last=remote.last;
+              progress.professor=mergeProf(progress.professor,remote.professor);
             }else if(mode==='conta'){
-              progress={v:1,last:remote.last||null,quiz:remote.quiz||{},srs:remote.srs||{},saved:remote.saved||{}};
+              progress={v:1,last:remote.last||null,quiz:remote.quiz||{},srs:remote.srs||{},saved:remote.saved||{},pontos:remote.pontos||0,professor:remote.professor||null};
             }
             save(progress);renderSaved();box.hidden=true;syncNow();
           };
@@ -367,7 +382,7 @@ function pullRemote(){
       }
     }
     if(remote&&hasData(remote)&&!hasData(progress)){
-      progress={v:1,last:remote.last||null,quiz:remote.quiz||{},srs:remote.srs||{},saved:remote.saved||{}};
+      progress={v:1,last:remote.last||null,quiz:remote.quiz||{},srs:remote.srs||{},saved:remote.saved||{},pontos:remote.pontos||0,professor:remote.professor||null};
       save(progress);renderSaved();
     }
     syncNow();
@@ -377,7 +392,7 @@ function loadSupabase(){
   return new Promise(function(resolve,reject){
     if(window.supabase)return resolve(window.supabase);
     var s=document.createElement('script');
-    s.src='/assets/supabase.min.js?v=6.2';
+    s.src='/assets/supabase.min.js?v=6.4';
     s.onload=function(){resolve(window.supabase);};
     s.onerror=reject;
     document.head.appendChild(s);
@@ -520,7 +535,7 @@ document.querySelectorAll('[data-print]').forEach(function(btn){
   });
 });
 document.querySelectorAll('[data-qr]').forEach(function(el){
-  var s=document.createElement('script');s.src='/assets/qrcode.min.js?v=6.2';
+  var s=document.createElement('script');s.src='/assets/qrcode.min.js?v=6.4';
   s.onload=function(){try{new QRCode(el,{text:el.getAttribute('data-qr'),width:132,height:132});}catch(e){}};
   document.head.appendChild(s);
 });
@@ -779,7 +794,7 @@ if(game){
     if(!joinedAt)joinedAt=Date.now();
     pdeSkeleton(lobby,'Conectando à sala '+code+'…');
     if(role==='aluno'){stage.hidden=false;pdeSkeleton(stage,'Entrando na sala '+code+'…');}
-    var s=document.createElement('script');s.src='/assets/supabase.min.js?v=6.2';
+    var s=document.createElement('script');s.src='/assets/supabase.min.js?v=6.4';
     s.onload=function(){
       try{
         sbClient=sbClient||window.supabase.createClient(SB_URL,SB_KEY);
@@ -871,7 +886,7 @@ if(game){
     document.querySelector('[data-room-code]').textContent=code;
     var a=document.querySelector('[data-room-link]');a.href=link;a.textContent=link;
     var qr=document.querySelector('[data-room-qr]');qr.innerHTML='';
-    var s=document.createElement('script');s.src='/assets/qrcode.min.js?v=6.2';
+    var s=document.createElement('script');s.src='/assets/qrcode.min.js?v=6.4';
     s.onload=function(){try{new QRCode(qr,{text:link,width:320,height:320});}catch(e){}};
     document.head.appendChild(s);
     try{localStorage.setItem('pde_sala_'+code,JSON.stringify({materia:materia,mode:mode,expira:Date.now()+2*60*60*1000}));}catch(e){}
@@ -1070,7 +1085,7 @@ document.querySelectorAll('[data-audience]').forEach(function(btn){
       var info=document.querySelector('[data-homework-info]');info.hidden=false;
       var a=document.querySelector('[data-homework-link]');a.href=link;a.textContent=link;
       var qr=document.querySelector('[data-homework-qr]');qr.innerHTML='';
-      var s=document.createElement('script');s.src='/assets/qrcode.min.js?v=6.2';
+      var s=document.createElement('script');s.src='/assets/qrcode.min.js?v=6.4';
       s.onload=function(){try{new QRCode(qr,{text:link,width:320,height:320});}catch(e){}};
       document.head.appendChild(s);
       var st=document.querySelector('[data-homework-status]');
@@ -1121,7 +1136,483 @@ document.querySelectorAll('[data-audience]').forEach(function(btn){
   }
 })();
 
+// Perfil do professor: matérias lecionadas, painel temático, flashcards e referências próprios.
+// Fica em progress.professor (sincroniza na mesma linha escola_progresso, RLS dono-só; privado).
+function profGet(){
+  var p=progress.professor;
+  if(!p||typeof p!=='object')p={};
+  p.nome=p.nome||'';p.escola=p.escola||'';p.bio=p.bio||'';p.foto=p.foto||'';
+  p.materias=Array.isArray(p.materias)?p.materias:[];
+  p.materiaAtiva=p.materiaAtiva||p.materias[0]||'';
+  p.flashcards=Array.isArray(p.flashcards)?p.flashcards:[];
+  p.referencias=Array.isArray(p.referencias)?p.referencias:[];
+  progress.professor=p;return p;
+}
+function profSizeOk(){
+  try{return JSON.stringify(progress).length<240000;}catch(e){return false;}
+}
+function profSave(fb,msg){
+  if(!profSizeOk()){if(fb)fb.textContent='✗ Seu conteúdo ficou grande demais para sincronizar (limite da conta). Exclua cartas/referências antigas ou troque a foto por uma menor — nada foi apagado.';return false;}
+  if(!save(progress)){if(fb)fb.textContent='✗ Este navegador não deixou salvar. Libere espaço e tente de novo.';return false;}
+  if(fb)fb.textContent=msg||'✓ Salvo neste aparelho'+(sbUser?' e sincronizando com a conta.':'. Entre na conta para sincronizar.');
+  syncSoon();return true;
+}
+function profId(){return 'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
+var PROF_NOMES={portugues:'Português',matematica:'Matemática',ingles:'Inglês',arte:'Arte','educacao-fisica':'Educação Física',computacao:'Computação',ciencias:'Ciências',biologia:'Biologia',fisica:'Física',quimica:'Química',historia:'História',geografia:'Geografia',filosofia:'Filosofia',sociologia:'Sociologia','ensino-religioso':'Ensino Religioso'};
+// Editor do perfil em /conta/
+(function(){
+  var form=document.querySelector('[data-prof-form]');if(!form)return;
+  var p=profGet();
+  var nome=document.getElementById('prof-nome'),escola=document.getElementById('prof-escola'),
+      bio=document.getElementById('prof-bio'),foto=document.getElementById('prof-foto'),
+      ativa=document.getElementById('prof-ativa'),fb=document.querySelector('[data-prof-feedback]');
+  nome.value=p.nome;escola.value=p.escola;bio.value=p.bio;
+  form.querySelectorAll('input[name=prof-materia]').forEach(function(c){c.checked=p.materias.indexOf(c.value)>-1;});
+  function preview(){
+    var sel=Array.prototype.filter.call(form.querySelectorAll('input[name=prof-materia]:checked'),function(c){return c.value;}).map(function(c){return c.value;});
+    ativa.innerHTML='';
+    sel.forEach(function(s){var o=document.createElement('option');o.value=s;o.textContent=PROF_NOMES[s]||s;ativa.appendChild(o);});
+    if(sel.indexOf(p.materiaAtiva)>-1)ativa.value=p.materiaAtiva;
+    var box=document.querySelector('[data-prof-preview]');
+    var old=box.querySelector('img.prof-foto');if(old)old.remove();
+    if(p.foto){var img=document.createElement('img');img.className='prof-foto';img.alt='';img.src=p.foto;box.insertBefore(img,box.firstChild);}
+    document.querySelector('[data-prof-preview-nome]').textContent=nome.value.trim()||'Seu nome de professor(a)';
+    var sub=[];
+    if(sel.length)sub.push('Leciona: '+sel.map(function(s){return PROF_NOMES[s]||s;}).join(', '));
+    if(escola.value.trim())sub.push(escola.value.trim());
+    if(bio.value.trim())sub.push(bio.value.trim());
+    document.querySelector('[data-prof-preview-sub]').textContent=sub.join(' · ')||'Escolha suas matérias abaixo para tematizar o painel.';
+  }
+  form.addEventListener('input',preview);
+  foto.addEventListener('change',function(){
+    var f=foto.files&&foto.files[0];if(!f)return;
+    if(!/^image\/(jpeg|png|webp)$/.test(f.type)){fb.textContent='✗ Escolha uma foto JPG, PNG ou WebP.';foto.value='';return;}
+    var url=URL.createObjectURL(f),img=new Image();
+    img.onload=function(){
+      URL.revokeObjectURL(url);
+      var lado=Math.min(img.naturalWidth,img.naturalHeight),c=document.createElement('canvas');
+      c.width=256;c.height=256;
+      c.getContext('2d').drawImage(img,(img.naturalWidth-lado)/2,(img.naturalHeight-lado)/2,lado,lado,0,0,256,256);
+      var data=c.toDataURL('image/jpeg',0.82);
+      if(data.length>60000)data=c.toDataURL('image/jpeg',0.6);
+      if(data.length>60000){fb.textContent='✗ Essa foto ficou grande demais mesmo reduzida. Tente outra.';return;}
+      p.foto=data;preview();fb.textContent='Foto pronta. Toque em “Salvar meu perfil” para guardar.';
+    };
+    img.onerror=function(){URL.revokeObjectURL(url);fb.textContent='✗ Não deu para ler essa imagem.';};
+    img.src=url;
+  });
+  var remover=document.querySelector('[data-prof-foto-remover]');
+  if(remover)remover.addEventListener('click',function(){p.foto='';foto.value='';preview();});
+  form.addEventListener('submit',function(ev){
+    ev.preventDefault();
+    var sel=Array.prototype.map.call(form.querySelectorAll('input[name=prof-materia]:checked'),function(c){return c.value;});
+    if(!sel.length){fb.textContent='✗ Escolha pelo menos uma matéria que você leciona.';return;}
+    p.nome=nome.value.trim().slice(0,80);p.escola=escola.value.trim().slice(0,100);p.bio=bio.value.trim().slice(0,280);
+    p.materias=sel;p.materiaAtiva=sel.indexOf(ativa.value)>-1?ativa.value:sel[0];p.updatedAt=Date.now();
+    if(profSave(fb,'✓ Perfil salvo. O painel já está temático de '+(PROF_NOMES[p.materiaAtiva]||p.materiaAtiva)+'.'))preview();
+  });
+  preview();
+})();
+// Painel temático + conteúdo próprio em /professor/
+(function(){
+  var header=document.querySelector('[data-prof-header]');if(!header)return;
+  var p=profGet(),temas={};
+  try{temas=JSON.parse(document.getElementById('prof-temas').textContent);}catch(e){}
+  function aplicarTema(){
+    var t=temas[p.materiaAtiva];if(!t)return;
+    document.body.style.background=t.bg;
+    document.documentElement.style.setProperty('--primary',t.primary);
+    document.documentElement.style.setProperty('--ink2',t.ink);
+    var old=document.querySelector('.decor[data-prof-decor]');if(old)old.remove();
+    var decor=document.createElement('div');decor.className='decor';decor.setAttribute('data-prof-decor','');decor.setAttribute('aria-hidden','true');
+    (t.decor||[]).forEach(function(s,i){
+      var sp=document.createElement('span');sp.textContent=s;
+      sp.style.left=((i*67)%88+2)+'%';sp.style.top=((i*113)%94+2)+'%';
+      sp.style.fontSize=(24+(i%4)*13)+'px';sp.style.transform='rotate('+((i*37)%44-22)+'deg)';
+      decor.appendChild(sp);
+    });
+    document.body.insertBefore(decor,document.body.firstChild);
+  }
+  function renderHeader(){
+    var old=header.querySelector('img.prof-foto');if(old)old.remove();
+    if(p.foto){var img=document.createElement('img');img.className='prof-foto';img.alt='';img.src=p.foto;header.insertBefore(img,header.firstChild);}
+    document.querySelector('[data-prof-nome]').textContent=p.nome?(tSimbolo()+' '+p.nome):'Seu painel de professor(a)';
+    var sub=[];
+    if(p.materiaAtiva)sub.push('Painel temático de '+(PROF_NOMES[p.materiaAtiva]||p.materiaAtiva));
+    if(p.escola)sub.push(p.escola);
+    if(p.bio)sub.push(p.bio);
+    document.querySelector('[data-prof-sub]').textContent=sub.join(' · ')||'Complete seu perfil na conta e escolha as matérias que você leciona: o painel fica temático da matéria em destaque.';
+    var chips=document.querySelector('[data-prof-materias]');chips.innerHTML='';
+    p.materias.forEach(function(s){
+      var b=document.createElement('button');b.type='button';b.className='chip';
+      b.textContent=((temas[s]&&temas[s].simbolo)||'')+' '+(PROF_NOMES[s]||s);
+      b.setAttribute('aria-pressed',String(s===p.materiaAtiva));
+      b.addEventListener('click',function(){
+        p.materiaAtiva=s;p.updatedAt=Date.now();profSave(null);
+        aplicarTema();renderHeader();renderCards();renderRefs();syncSelects();
+      });
+      chips.appendChild(b);
+    });
+    if(!p.materias.length){
+      var a=document.createElement('a');a.className='chip';a.href='/conta/';
+      a.textContent='Escolher minhas matérias na conta →';chips.appendChild(a);
+    }
+  }
+  function tSimbolo(){return (temas[p.materiaAtiva]&&temas[p.materiaAtiva].simbolo)||'👩‍🏫';}
+  function syncSelects(){
+    ['pc-materia','pr-materia'].forEach(function(id){
+      var sel=document.getElementById(id);
+      if(sel&&p.materiaAtiva)sel.value=p.materiaAtiva;
+    });
+  }
+  function vivos(lista){return lista.filter(function(x){return !x.deletedAt;});}
+  function renderCards(){
+    var box=document.querySelector('[data-prof-cards]');box.innerHTML='';
+    var lista=vivos(p.flashcards).filter(function(c){return !p.materiaAtiva||c.materia===p.materiaAtiva;});
+    if(!lista.length){var e=document.createElement('p');e.className='note';
+      e.textContent='Nenhum flashcard seu em '+(PROF_NOMES[p.materiaAtiva]||'matéria nenhuma ainda')+'. Adicione o primeiro no formulário acima.';box.appendChild(e);return;}
+    lista.slice().reverse().forEach(function(c){
+      var div=document.createElement('div');div.className='ownitem';
+      var tag=document.createElement('span');tag.className='chip';tag.textContent='Meu flashcard · '+(PROF_NOMES[c.materia]||c.materia);
+      var b=document.createElement('b');b.textContent=c.frente;
+      var verso=document.createElement('p');verso.textContent=c.verso;verso.hidden=true;
+      var row=document.createElement('div');row.className='toolrow';
+      var flip=document.createElement('button');flip.type='button';flip.className='toolbtn';flip.textContent='Virar';
+      flip.setAttribute('aria-expanded','false');
+      flip.addEventListener('click',function(){verso.hidden=!verso.hidden;flip.setAttribute('aria-expanded',String(!verso.hidden));flip.textContent=verso.hidden?'Virar':'Esconder';});
+      var saveBtn=document.createElement('button');saveBtn.type='button';saveBtn.className='toolbtn';
+      var sid='prof:'+c.id;
+      function paintSave(){saveBtn.textContent=progress.saved[sid]?'★ Nos meus salvos':'☆ Salvar para revisar';saveBtn.setAttribute('aria-pressed',String(!!progress.saved[sid]));}
+      paintSave();
+      saveBtn.addEventListener('click',function(){
+        if(progress.saved[sid])delete progress.saved[sid];
+        else progress.saved[sid]={slug:c.materia,frente:c.frente,verso:c.verso,ts:Date.now()};
+        profSave(null);renderSaved();paintSave();
+      });
+      var del=document.createElement('button');del.type='button';del.className='toolbtn';del.textContent='✗ Excluir';
+      del.addEventListener('click',function(){c.deletedAt=Date.now();c.updatedAt=Date.now();profSave(null);renderCards();});
+      row.appendChild(flip);row.appendChild(saveBtn);row.appendChild(del);
+      div.appendChild(tag);div.appendChild(document.createElement('br'));div.appendChild(b);div.appendChild(verso);div.appendChild(row);
+      box.appendChild(div);
+    });
+  }
+  function renderRefs(){
+    var box=document.querySelector('[data-prof-refs]');box.innerHTML='';
+    var lista=vivos(p.referencias).filter(function(r){return !p.materiaAtiva||r.materia===p.materiaAtiva;});
+    if(!lista.length){var e=document.createElement('p');e.className='note';
+      e.textContent='Nenhuma referência sua em '+(PROF_NOMES[p.materiaAtiva]||'matéria nenhuma ainda')+'. Adicione a primeira no formulário acima.';box.appendChild(e);return;}
+    lista.slice().reverse().forEach(function(r){
+      var div=document.createElement('div');div.className='ownitem';
+      var tag=document.createElement('span');tag.className='chip';tag.textContent='Minha referência · '+(PROF_NOMES[r.materia]||r.materia);
+      var b=document.createElement('b');b.textContent=r.titulo;
+      var nota=document.createElement('p');nota.textContent=r.nota||'';
+      var row=document.createElement('div');row.className='toolrow';
+      var a=document.createElement('a');a.className='toolbtn';a.href=r.url;a.target='_blank';a.rel='noopener noreferrer';
+      var host='';try{host=new URL(r.url).hostname;}catch(e){}
+      a.textContent='Abrir referência'+(host?' ('+host+')':'')+' ↗';
+      var del=document.createElement('button');del.type='button';del.className='toolbtn';del.textContent='✗ Excluir';
+      del.addEventListener('click',function(){r.deletedAt=Date.now();r.updatedAt=Date.now();profSave(null);renderRefs();});
+      row.appendChild(a);row.appendChild(del);
+      div.appendChild(tag);div.appendChild(document.createElement('br'));div.appendChild(b);
+      if(r.nota)div.appendChild(nota);
+      div.appendChild(row);box.appendChild(div);
+    });
+  }
+  var cardForm=document.querySelector('[data-prof-card-form]');
+  cardForm.addEventListener('submit',function(ev){
+    ev.preventDefault();
+    var fb=document.querySelector('[data-prof-card-feedback]');
+    var frente=document.getElementById('pc-frente').value.trim(),verso=document.getElementById('pc-verso').value.trim();
+    if(!frente||!verso){fb.textContent='✗ Preencha frente e verso da carta.';return;}
+    if(vivos(p.flashcards).length>=300){fb.textContent='✗ Limite de 300 flashcards próprios. Exclua os antigos para adicionar.';return;}
+    p.flashcards.push({id:profId(),materia:document.getElementById('pc-materia').value,frente:frente.slice(0,300),verso:verso.slice(0,600),ts:Date.now(),updatedAt:Date.now()});
+    if(profSave(fb,'✓ Flashcard adicionado. Ele aparece aqui e na página da matéria.')){
+      document.getElementById('pc-frente').value='';document.getElementById('pc-verso').value='';renderCards();
+    }else p.flashcards.pop();
+  });
+  var refForm=document.querySelector('[data-prof-ref-form]');
+  refForm.addEventListener('submit',function(ev){
+    ev.preventDefault();
+    var fb=document.querySelector('[data-prof-ref-feedback]');
+    var titulo=document.getElementById('pr-titulo').value.trim(),raw=document.getElementById('pr-url').value.trim(),
+        nota=document.getElementById('pr-nota').value.trim(),u=null;
+    try{u=new URL(raw);}catch(e){}
+    if(!titulo){fb.textContent='✗ Dê um título para a referência.';return;}
+    if(!u||u.protocol!=='https:'||u.username||u.password){fb.textContent='✗ Cole um link https válido, sem senha embutida.';return;}
+    if(vivos(p.referencias).length>=200){fb.textContent='✗ Limite de 200 referências. Exclua as antigas para adicionar.';return;}
+    p.referencias.push({id:profId(),materia:document.getElementById('pr-materia').value,titulo:titulo.slice(0,120),url:u.href.slice(0,500),nota:nota.slice(0,300),ts:Date.now(),updatedAt:Date.now()});
+    if(profSave(fb,'✓ Referência adicionada. Ela aparece aqui e na página da matéria.')){
+      document.getElementById('pr-titulo').value='';document.getElementById('pr-url').value='';document.getElementById('pr-nota').value='';renderRefs();
+    }else p.referencias.pop();
+  });
+  aplicarTema();renderHeader();syncSelects();renderCards();renderRefs();
+})();
+// Conteúdo próprio do professor na página da matéria (só para ele, neste aparelho/conta)
+(function(){
+  var m=location.pathname.match(/^\/materias\/([^/]+)\/$/);if(!m)return;
+  var slug=m[1],p=profGet();
+  var cards=p.flashcards.filter(function(c){return !c.deletedAt&&c.materia===slug;});
+  var refs=p.referencias.filter(function(r){return !r.deletedAt&&r.materia===slug;});
+  if(!cards.length&&!refs.length)return;
+  var box=document.querySelector('article.box');if(!box)return;
+  var sec=document.createElement('section');
+  var h=document.createElement('h2');h.textContent='👩‍🏫 Meu conteúdo de professor';sec.appendChild(h);
+  var note=document.createElement('p');note.className='note';
+  note.textContent='Flashcards e referências que você adicionou no painel do professor. Só aparecem para você.';sec.appendChild(note);
+  cards.forEach(function(c){
+    var div=document.createElement('div');div.className='ownitem';
+    var tag=document.createElement('span');tag.className='chip';tag.textContent='Meu flashcard';
+    var b=document.createElement('b');b.textContent=c.frente;
+    var verso=document.createElement('p');verso.textContent=c.verso;verso.hidden=true;
+    var row=document.createElement('div');row.className='toolrow';
+    var flip=document.createElement('button');flip.type='button';flip.className='toolbtn';flip.textContent='Virar';
+    flip.setAttribute('aria-expanded','false');
+    flip.addEventListener('click',function(){verso.hidden=!verso.hidden;flip.setAttribute('aria-expanded',String(!verso.hidden));flip.textContent=verso.hidden?'Virar':'Esconder';});
+    row.appendChild(flip);
+    div.appendChild(tag);div.appendChild(document.createElement('br'));div.appendChild(b);div.appendChild(verso);div.appendChild(row);
+    sec.appendChild(div);
+  });
+  refs.forEach(function(r){
+    var div=document.createElement('div');div.className='ownitem';
+    var tag=document.createElement('span');tag.className='chip';tag.textContent='Minha referência';
+    var b=document.createElement('b');b.textContent=r.titulo;
+    var row=document.createElement('div');row.className='toolrow';
+    var a=document.createElement('a');a.className='toolbtn';a.href=r.url;a.target='_blank';a.rel='noopener noreferrer';
+    var host='';try{host=new URL(r.url).hostname;}catch(e){}
+    a.textContent='Abrir referência'+(host?' ('+host+')':'')+' ↗';
+    row.appendChild(a);
+    div.appendChild(tag);div.appendChild(document.createElement('br'));div.appendChild(b);
+    if(r.nota){var nota=document.createElement('p');nota.textContent=r.nota;div.appendChild(nota);}
+    div.appendChild(row);sec.appendChild(div);
+  });
+  box.appendChild(sec);
 })();
 
+
+
+
+// Trilha curada: professor separa conteúdo, gera link/QR; aluno vê só os itens escolhidos.
+// O link carrega a trilha no #t= (snapshot), sem servidor: quem tiver o link vê a trilha.
+function trilhaEncode(t){
+  var raw=JSON.stringify(t);
+  return btoa(unescape(encodeURIComponent(raw))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+function trilhaLink(t){return location.origin+'/trilha/#t='+trilhaEncode(t);}
+function trilhaData(){
+  try{return JSON.parse(document.getElementById('trilha-data').textContent);}catch(e){return {};}
+}
+(function(){
+  var form=document.querySelector('[data-trilha-form]');if(!form)return;
+  var p=profGet(),dados=trilhaData();
+  p.trilhas=Array.isArray(p.trilhas)?p.trilhas:[];
+  var itensBox=document.querySelector('[data-trilha-itens]');
+  function opcao(valor,rotulo){
+    var lab=document.createElement('label');lab.className='opt';
+    var inp=document.createElement('input');inp.type='checkbox';inp.name='trilha-item';inp.value=valor;
+    lab.appendChild(inp);lab.appendChild(document.createTextNode(' '+rotulo));
+    return lab;
+  }
+  function renderItens(){
+    itensBox.innerHTML='';
+    var slug=p.materiaAtiva,d=dados[slug];
+    if(!slug||!d){
+      var e=document.createElement('p');e.className='note';
+      e.textContent='Escolha primeiro suas matérias na conta: a trilha usa a matéria em destaque do painel.';
+      itensBox.appendChild(e);return;
+    }
+    itensBox.appendChild(opcao('aula','🎬 Aula da semana: '+d.aula.titulo));
+    d.unidades.forEach(function(u,i){itensBox.appendChild(opcao('unidade:'+i,'📚 Unidade: '+u.titulo+' ('+u.tag+')'));});
+    itensBox.appendChild(opcao('quiz','✏️ Teste rápido: '+d.quiz.pergunta));
+    d.flash.forEach(function(f,i){itensBox.appendChild(opcao('flash-site:'+i,'🃏 Flashcard do site: '+f.frente));});
+    p.flashcards.filter(function(c){return !c.deletedAt&&c.materia===slug;}).forEach(function(c){
+      itensBox.appendChild(opcao('flash-proprio:'+c.id,'🃏 Meu flashcard: '+c.frente));
+    });
+    p.referencias.filter(function(r){return !r.deletedAt&&r.materia===slug;}).forEach(function(r){
+      itensBox.appendChild(opcao('referencia:'+r.id,'🔗 Minha referência: '+r.titulo));
+    });
+  }
+  function snapshot(slug,valor){
+    var d=dados[slug],parts=valor.split(':'),tipo=parts[0],ref=parts.slice(1).join(':');
+    if(tipo==='aula')return {tipo:tipo,titulo:d.aula.titulo,texto:d.aula.pergunta};
+    if(tipo==='unidade'){var u=d.unidades[Number(ref)];return u?{tipo:tipo,titulo:u.titulo,tag:u.tag,texto:u.descricao}:null;}
+    if(tipo==='quiz')return {tipo:tipo,quiz:d.quiz};
+    if(tipo==='flash-site'){var f=d.flash[Number(ref)];return f?{tipo:'flashcard',frente:f.frente,verso:f.verso}:null;}
+    if(tipo==='flash-proprio'){
+      var c=p.flashcards.filter(function(x){return x.id===ref&&!x.deletedAt;})[0];
+      return c?{tipo:'flashcard',frente:c.frente,verso:c.verso,proprio:true}:null;
+    }
+    if(tipo==='referencia'){
+      var r=p.referencias.filter(function(x){return x.id===ref&&!x.deletedAt;})[0];
+      return r?{tipo:tipo,titulo:r.titulo,url:r.url,nota:r.nota||''}:null;
+    }
+    return null;
+  }
+  function renderTrilhas(){
+    var box=document.querySelector('[data-trilhas]');box.innerHTML='';
+    var lista=p.trilhas.filter(function(t){return !t.deletedAt;});
+    if(!lista.length)return;
+    var h=document.createElement('h3');h.textContent='Minhas trilhas criadas';box.appendChild(h);
+    lista.slice().reverse().forEach(function(t){
+      var div=document.createElement('div');div.className='ownitem';
+      var b=document.createElement('b');b.textContent=t.titulo;
+      var info=document.createElement('p');
+      info.textContent=(PROF_NOMES[t.materia]||t.materia)+' · '+t.itens.length+(t.itens.length===1?' item':' itens')+' · link para o aluno (quem tiver o link vê a trilha)';
+      var link=trilhaLink(t);
+      var row=document.createElement('div');row.className='toolrow';
+      var copiar=document.createElement('button');copiar.type='button';copiar.className='toolbtn';copiar.textContent='Copiar link do aluno';
+      copiar.addEventListener('click',function(){
+        function done(){copiar.textContent='✓ Link copiado';setTimeout(function(){copiar.textContent='Copiar link do aluno';},2000);}
+        if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(link).then(done,function(){prompt('Copie o link da trilha:',link);});
+        else prompt('Copie o link da trilha:',link);
+      });
+      var abrir=document.createElement('a');abrir.className='toolbtn';abrir.href=link;abrir.textContent='Ver como aluno →';
+      var del=document.createElement('button');del.type='button';del.className='toolbtn';del.textContent='✗ Excluir trilha';
+      del.addEventListener('click',function(){t.deletedAt=Date.now();t.updatedAt=Date.now();profSave(null);renderTrilhas();});
+      row.appendChild(copiar);row.appendChild(abrir);row.appendChild(del);
+      var qrWrap=document.createElement('div');qrWrap.className='qrbox';
+      var qr=document.createElement('div');qr.setAttribute('role','img');qr.setAttribute('aria-label','QR code da trilha '+t.titulo);
+      qrWrap.appendChild(qr);
+      div.appendChild(b);div.appendChild(info);div.appendChild(row);div.appendChild(qrWrap);
+      box.appendChild(div);
+      var s=document.createElement('script');s.src='/assets/qrcode.min.js?v=6.4';
+      s.onload=function(){try{new QRCode(qr,{text:link,width:220,height:220});}catch(e){}};
+      document.head.appendChild(s);
+    });
+  }
+  form.addEventListener('submit',function(ev){
+    ev.preventDefault();
+    var fb=document.querySelector('[data-trilha-feedback]');
+    var slug=p.materiaAtiva;
+    if(!slug){fb.textContent='✗ Escolha suas matérias na conta primeiro.';return;}
+    var titulo=document.getElementById('tr-titulo').value.trim();
+    var instrucao=document.getElementById('tr-instrucao').value.trim();
+    var marcados=Array.prototype.map.call(form.querySelectorAll('input[name=trilha-item]:checked'),function(c){return c.value;});
+    if(!titulo){fb.textContent='✗ Dê um título para a trilha.';return;}
+    if(!marcados.length){fb.textContent='✗ Marque pelo menos um conteúdo para o aluno estudar.';return;}
+    var itens=marcados.map(function(v){return snapshot(slug,v);}).filter(Boolean);
+    var t={id:profId(),titulo:titulo.slice(0,100),instrucao:instrucao.slice(0,300),materia:slug,
+           professor:p.nome||'',itens:itens,ts:Date.now(),updatedAt:Date.now()};
+    if(trilhaLink(t).length>7000){fb.textContent='✗ Essa trilha ficou grande demais para caber num link. Desmarque alguns itens (principalmente unidades longas) e tente de novo.';return;}
+    p.trilhas.push(t);
+    if(profSave(fb,'✓ Trilha criada. Copie o link ou projete o QR abaixo para os alunos.')){
+      document.getElementById('tr-titulo').value='';document.getElementById('tr-instrucao').value='';
+      form.querySelectorAll('input[name=trilha-item]:checked').forEach(function(c){c.checked=false;});
+      renderTrilhas();
+    }else p.trilhas.pop();
+  });
+  renderItens();renderTrilhas();
+  // Trocar matéria em destaque atualiza a lista de itens
+  document.querySelectorAll('[data-prof-materias]').forEach(function(chips){
+    chips.addEventListener('click',function(){setTimeout(renderItens,0);});
+  });
+})();
+// Página do aluno: só os itens da trilha do link
+(function(){
+  var box=document.querySelector('[data-trilha-aluno]');if(!box)return;
+  var m=location.hash.match(/t=([A-Za-z0-9_-]+)/),t=null;
+  if(m){try{t=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')))));}catch(e){}}
+  if(!t||!Array.isArray(t.itens)){
+    box.innerHTML='';
+    var h=document.createElement('h1');h.style.fontSize='38px';h.textContent='🧭 Trilha de estudo';
+    var p=document.createElement('p');p.className='lead';
+    p.textContent='Este link não trouxe uma trilha válida. Confira se copiou o link inteiro do professor, ou peça o link de novo.';
+    box.appendChild(h);box.appendChild(p);return;
+  }
+  var temas={};
+  try{temas=JSON.parse(document.getElementById('prof-temas').textContent);}catch(e){}
+  var tema=temas[t.materia];
+  if(tema){
+    document.body.style.background=tema.bg;
+    document.documentElement.style.setProperty('--primary',tema.primary);
+    document.documentElement.style.setProperty('--ink2',tema.ink);
+    var decor=document.createElement('div');decor.className='decor';decor.setAttribute('aria-hidden','true');
+    (tema.decor||[]).forEach(function(s,i){
+      var sp=document.createElement('span');sp.textContent=s;
+      sp.style.left=((i*67)%88+2)+'%';sp.style.top=((i*113)%94+2)+'%';
+      sp.style.fontSize=(24+(i%4)*13)+'px';sp.style.transform='rotate('+((i*37)%44-22)+'deg)';
+      decor.appendChild(sp);
+    });
+    document.body.insertBefore(decor,document.body.firstChild);
+  }
+  box.innerHTML='';
+  var h1=document.createElement('h1');h1.style.fontSize='38px';
+  h1.textContent=((tema&&tema.simbolo)||'🧭')+' '+String(t.titulo||'Trilha de estudo');
+  box.appendChild(h1);
+  var lead=document.createElement('p');lead.className='lead';
+  lead.textContent=(t.professor?('Separado por '+t.professor+' · '):'')+(PROF_NOMES[t.materia]||t.materia||'')+' · '+t.itens.length+(t.itens.length===1?' item':' itens')+' para estudar na ordem.';
+  box.appendChild(lead);
+  if(t.instrucao){var rec=document.createElement('p');rec.textContent='Recado do professor: '+t.instrucao;box.appendChild(rec);}
+  var feitosKey='pde_trilha_'+(t.id||'sem-id'),feitos={};
+  try{feitos=JSON.parse(localStorage.getItem(feitosKey)||'{}');}catch(e){}
+  var prog=document.createElement('p');prog.className='note';prog.setAttribute('role','status');prog.setAttribute('aria-live','polite');
+  box.appendChild(prog);
+  function paintProg(){
+    var n=t.itens.filter(function(_,i){return feitos[i];}).length;
+    prog.textContent=n===t.itens.length?'✓ Trilha concluída. Bom trabalho!':'Progresso: '+n+' de '+t.itens.length+' itens estudados.';
+  }
+  t.itens.forEach(function(item,i){
+    var div=document.createElement('div');div.className='ownitem';
+    var rotulos={aula:'🎬 Aula da semana',unidade:'📚 Unidade',quiz:'✏️ Teste rápido',flashcard:'🃏 Flashcard',referencia:'🔗 Referência'};
+    var tag=document.createElement('span');tag.className='chip';
+    tag.textContent=(i+1)+' · '+(rotulos[item.tipo]||'Item')+(item.tag?' · '+item.tag:'');
+    div.appendChild(tag);div.appendChild(document.createElement('br'));
+    if(item.tipo==='quiz'&&item.quiz){
+      var b=document.createElement('b');b.textContent=item.quiz.pergunta;div.appendChild(b);
+      var fb=document.createElement('p');fb.className='feedback';fb.setAttribute('role','status');fb.setAttribute('aria-live','polite');
+      (item.quiz.alternativas||[]).forEach(function(alt,j){
+        var btn=document.createElement('button');btn.type='button';btn.className='opt';btn.style.width='100%';btn.style.textAlign='left';btn.style.font='inherit';
+        btn.textContent=alt;
+        btn.addEventListener('click',function(){
+          var ok=j===item.quiz.correta;
+          fb.textContent=(ok?'✓ Correto! ':'✗ Ainda não. ')+(item.quiz.feedback||'');
+          btn.classList.add(ok?'is-correct':'is-wrong');
+        });
+        div.appendChild(btn);
+      });
+      div.appendChild(fb);
+    }else if(item.tipo==='flashcard'){
+      var bf=document.createElement('b');bf.textContent=item.frente;div.appendChild(bf);
+      var verso=document.createElement('p');verso.textContent=item.verso;verso.hidden=true;div.appendChild(verso);
+      var row=document.createElement('div');row.className='toolrow';
+      var flip=document.createElement('button');flip.type='button';flip.className='toolbtn';flip.textContent='Virar';
+      flip.setAttribute('aria-expanded','false');
+      flip.addEventListener('click',function(){verso.hidden=!verso.hidden;flip.setAttribute('aria-expanded',String(!verso.hidden));flip.textContent=verso.hidden?'Virar':'Esconder';});
+      row.appendChild(flip);div.appendChild(row);
+    }else if(item.tipo==='referencia'){
+      var br=document.createElement('b');br.textContent=item.titulo;div.appendChild(br);
+      if(item.nota){var nota=document.createElement('p');nota.textContent=item.nota;div.appendChild(nota);}
+      var rowr=document.createElement('div');rowr.className='toolrow';
+      var a=document.createElement('a');a.className='toolbtn';
+      var u=null;try{u=new URL(item.url);}catch(e){}
+      if(u&&u.protocol==='https:'&&!u.username&&!u.password){
+        a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';
+        a.textContent='Abrir referência ('+u.hostname+') ↗';
+      }else{a.href='#';a.textContent='Link inválido nesta trilha';}
+      rowr.appendChild(a);div.appendChild(rowr);
+    }else{
+      var bt=document.createElement('b');bt.textContent=item.titulo||'';div.appendChild(bt);
+      if(item.texto){var tx=document.createElement('p');tx.textContent=item.texto;div.appendChild(tx);}
+      if(item.tipo==='aula'||item.tipo==='unidade'){
+        var rowm=document.createElement('div');rowm.className='toolrow';
+        var am=document.createElement('a');am.className='toolbtn';
+        am.href='/materias/'+t.materia+'/'+(item.tipo==='aula'?'#aula-da-semana':'#unidades');
+        am.textContent=item.tipo==='aula'?'Assistir à aula na matéria →':'Ler na página da matéria →';
+        rowm.appendChild(am);div.appendChild(rowm);
+      }
+    }
+    var doneLab=document.createElement('label');doneLab.className='opt';
+    var done=document.createElement('input');done.type='checkbox';done.checked=!!feitos[i];
+    done.addEventListener('change',function(){
+      feitos[i]=done.checked;
+      try{localStorage.setItem(feitosKey,JSON.stringify(feitos));}catch(e){}
+      paintProg();
+    });
+    doneLab.appendChild(done);doneLab.appendChild(document.createTextNode(' Já estudei este item'));
+    div.appendChild(doneLab);
+    box.appendChild(div);
+  });
+  paintProg();
+})();
+})();
 /* banner offline + clique duplo */
 (function(){function b(){var e=document.querySelector('[data-offline-banner]');if(!navigator.onLine){if(!e){e=document.createElement('p');e.setAttribute('data-offline-banner','');e.setAttribute('role','status');e.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:99;background:#17211b;color:#fff;padding:14px;border-radius:14px;font-weight:700';e.textContent='Sem internet agora. O que você já abriu continua aqui; suas respostas ficam salvas neste aparelho.';document.body.appendChild(e);}}else if(e){e.remove();}}window.addEventListener('offline',b);window.addEventListener('online',b);b();document.addEventListener('click',function(ev){var t=ev.target.closest('button');if(!t||t.disabled)return;if(t.dataset.busy){ev.preventDefault();ev.stopPropagation();return;}t.dataset.busy='1';setTimeout(function(){delete t.dataset.busy;},1200);},true);})();

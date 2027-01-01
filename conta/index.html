@@ -4,16 +4,16 @@
 <meta name="description" content="Entre ou crie conta para salvar flashcards e progresso no Por Dentro da Escola.">
 <meta name="theme-color" content="#14532d">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/assets/icon.svg?v=6.2" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/assets/icon.svg?v=6.2">
-<link rel="stylesheet" href="/assets/v5.css?v=6.2"></head><body class="home">
-<a class="skip" href="#conteudo">Pular para o conteúdo</a><div class="wrap"><header class="top"><a class="logo" href="/" aria-label="Por Dentro da Escola — início"><img src="/assets/icon.svg?v=6.2" alt="" width="44" height="44"></a>
+<link rel="icon" href="/assets/icon.svg?v=6.4" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/icon.svg?v=6.4">
+<link rel="stylesheet" href="/assets/v5.css?v=6.4"></head><body class="home">
+<a class="skip" href="#conteudo">Pular para o conteúdo</a><div class="wrap"><header class="top"><a class="logo" href="/" aria-label="Por Dentro da Escola — início"><img src="/assets/icon.svg?v=6.4" alt="" width="44" height="44"></a>
 <a class="brand" href="/"><small>POR DENTRO</small><br><b>da Escola</b></a>
 <nav class="main" aria-label="Principal"><a href="/materias/">Matérias</a><a href="/professores/">Professores</a><a href="/sobre/">Sobre</a><a href="/conta/">Conta</a></nav></header><main id="conteudo"><article class="box">
 <nav class="crumb" aria-label="Trilha de navegação"><a href="/">Início</a> › <span aria-current="page">Conta</span></nav>
 <h1 style="font-size:38px">Sua conta</h1>
 <p class="lead">Sem conta, tudo funciona e fica salvo neste aparelho. Com conta, seus flashcards salvos e seu progresso acompanham você em outro celular.</p>
-<p class="note">Coletamos o mínimo: só seu e-mail de login e o progresso de estudo (flashcards salvos, revisões e quiz). Nada de nome, escola ou localização. Menor de idade: peça para um responsável acompanhar a criação da conta.</p>
+<p class="note">Coletamos o mínimo: seu e-mail de login e o progresso de estudo. Nome, escola, bio e foto só entram se você preencher o perfil de professor abaixo — é opcional e você pode editar ou excluir quando quiser. Menor de idade: peça para um responsável acompanhar a criação da conta.</p>
 <div data-auth-area>
 <p data-auth-status role="status" aria-live="polite">Verificando se você já está conectado…</p>
 <div data-auth-forms hidden>
@@ -42,6 +42,29 @@
 <div class="toolrow"><button type="button" class="toolbtn danger" data-delete-data>Excluir meus dados</button></div>
 <p class="note">Excluir apaga o progresso deste aparelho e, se você estiver conectado, também o da conta. Sua conta de login continua existindo.</p>
 </div>
+<h2>👩‍🏫 Sou professor(a): meu perfil</h2>
+<p class="lead">Crie sua conta acima, diga as matérias que você leciona e o painel do professor fica temático da matéria escolhida. Lá você adiciona seus flashcards e referências.</p>
+<div class="teacher" data-prof-preview><div><b data-prof-preview-nome>Seu nome de professor(a)</b><p data-prof-preview-sub>Escolha suas matérias abaixo para tematizar o painel.</p></div></div>
+<form data-prof-form>
+<label for="prof-nome"><b>Nome de exibição</b></label>
+<input id="prof-nome" class="field" maxlength="80" autocomplete="name" placeholder="Ex.: Profa. Ana Souza">
+<label for="prof-escola"><b>Escola (opcional)</b></label>
+<input id="prof-escola" class="field" maxlength="100" placeholder="Ex.: Escola Municipal Central">
+<label for="prof-bio"><b>Bio curta (opcional)</b></label>
+<textarea id="prof-bio" class="field" rows="3" maxlength="280" placeholder="Ex.: Dou aula de Biologia no Médio e adoro aula prática."></textarea>
+<label for="prof-foto"><b>Foto de perfil (opcional)</b></label>
+<input id="prof-foto" class="field" type="file" accept="image/*">
+<div class="toolrow"><button type="button" class="toolbtn" data-prof-foto-remover>Remover foto</button></div>
+<fieldset style="border:0;margin-top:16px"><legend><b>Matérias que eu leciono</b></legend>
+<label class="opt"><input type="checkbox" name="prof-materia" value="portugues"> 📖 Português</label><label class="opt"><input type="checkbox" name="prof-materia" value="matematica"> π Matemática</label><label class="opt"><input type="checkbox" name="prof-materia" value="ingles"> 💬 Inglês</label><label class="opt"><input type="checkbox" name="prof-materia" value="arte"> 🎨 Arte</label><label class="opt"><input type="checkbox" name="prof-materia" value="educacao-fisica"> 🏃 Educação Física</label><label class="opt"><input type="checkbox" name="prof-materia" value="computacao"> </> Computação</label><label class="opt"><input type="checkbox" name="prof-materia" value="ciencias"> 🔬 Ciências</label><label class="opt"><input type="checkbox" name="prof-materia" value="biologia"> 🌿 Biologia</label><label class="opt"><input type="checkbox" name="prof-materia" value="fisica"> ⚡ Física</label><label class="opt"><input type="checkbox" name="prof-materia" value="quimica"> ⚗️ Química</label><label class="opt"><input type="checkbox" name="prof-materia" value="historia"> 🏺 História</label><label class="opt"><input type="checkbox" name="prof-materia" value="geografia"> 🌎 Geografia</label><label class="opt"><input type="checkbox" name="prof-materia" value="filosofia"> 💭 Filosofia</label><label class="opt"><input type="checkbox" name="prof-materia" value="sociologia"> 👥 Sociologia</label><label class="opt"><input type="checkbox" name="prof-materia" value="ensino-religioso"> 🕊️ Ensino Religioso</label>
+</fieldset>
+<label for="prof-ativa" style="display:block;margin-top:16px"><b>Matéria em destaque no painel</b></label>
+<select id="prof-ativa" class="field"></select>
+<div class="toolrow"><button type="submit" class="toolbtn">Salvar meu perfil de professor</button>
+<a class="toolbtn" href="/professor/">Abrir painel do professor →</a></div>
+<p class="note" data-prof-feedback role="status" aria-live="polite"></p>
+<p class="note">Nome, foto, matérias e seu conteúdo ficam salvos neste aparelho e, com conta conectada, sincronizam com ela. A foto é reduzida no aparelho antes de salvar e não é publicada para outros alunos.</p>
+</form>
 <h2>🃏 Meus flashcards salvos</h2>
 <div data-saved-list><p>Você ainda não salvou nenhum flashcard. Na página da matéria, toque em “Salvar flashcard”.</p></div>
 <h2>Progresso neste aparelho</h2>
@@ -52,4 +75,4 @@
 </article></main></div><footer><p><b>Por Dentro da Escola</b> — aula no quadro, sem enrolação. Fundamental de manhã, Ensino Médio à tarde, compilado no fim de semana.</p>
 <p>Professores e imagens gerados com IA e revisados antes de publicar. Conteúdo alinhado à BNCC; na sua escola, a ordem dos temas pode mudar.</p>
 <p><a href="/acessibilidade/">Acessibilidade</a> · <a href="/sobre/">Sobre o projeto</a> · <a href="https://www.youtube.com/@escola.pordentro">YouTube @escola.pordentro</a></p></footer>
-<script src="/assets/v5.js?v=6.2" defer></script></body></html>
+<script src="/assets/v5.js?v=6.4" defer></script></body></html>
