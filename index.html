@@ -3,13 +3,22 @@
 <title>Todas as matérias explicadas de perto — Por Dentro da Escola</title>
 <meta name="description" content="Professores, grade curricular, vídeos em quadro negro, jogos, atividades, exercícios e flashcards por matéria — Fundamental e Ensino Médio.">
 <meta name="theme-color" content="#14532d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Da Escola">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/assets/icon.svg?v=6.4" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/assets/icon.svg?v=6.4">
-<link rel="stylesheet" href="/assets/v5.css?v=6.4"></head><body class="home">
-<a class="skip" href="#conteudo">Pular para o conteúdo</a><div class="wrap"><header class="top"><a class="logo" href="/" aria-label="Por Dentro da Escola — início"><img src="/assets/icon.svg?v=6.4" alt="" width="44" height="44"></a>
+<link rel="icon" href="/assets/icon-192.png?v=6.5" type="image/png" sizes="192x192">
+<link rel="icon" href="/assets/icon.svg?v=6.5" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=6.5" sizes="180x180">
+<link rel="stylesheet" href="/assets/v5.css?v=6.5"><link rel="canonical" href="https://por-dentro-da-escola.netlify.app/"><meta property="og:type" content="website"><meta property="og:site_name" content="Por Dentro da Escola"><meta property="og:locale" content="pt_BR"><meta property="og:title" content="Todas as matérias explicadas de perto — Por Dentro da Escola"><meta property="og:description" content="Professores, grade curricular, vídeos em quadro negro, jogos, atividades, exercícios e flashcards por matéria — Fundamental e Ensino Médio."><meta property="og:url" content="https://por-dentro-da-escola.netlify.app/"><meta property="og:image" content="https://por-dentro-da-escola.netlify.app/assets/og-escola.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Por Dentro da Escola — todas as matérias, explicadas de perto"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Todas as matérias explicadas de perto — Por Dentro da Escola"><meta name="twitter:description" content="Professores, grade curricular, vídeos em quadro negro, jogos, atividades, exercícios e flashcards por matéria — Fundamental e Ensino Médio."><meta name="twitter:image" content="https://por-dentro-da-escola.netlify.app/assets/og-escola.png"></head><body class="home">
+<a class="skip" href="#conteudo">Pular para o conteúdo</a><div class="wrap"><header class="top"><a class="logo" href="/" aria-label="Por Dentro da Escola — início"><img src="/assets/icon.svg?v=6.5" alt="" width="44" height="44"></a>
 <a class="brand" href="/"><small>POR DENTRO</small><br><b>da Escola</b></a>
-<nav class="main" aria-label="Principal"><a href="/materias/">Matérias</a><a href="/professores/">Professores</a><a href="/sobre/">Sobre</a><a href="/conta/">Conta</a></nav></header>
+<nav class="main" aria-label="Principal"><a href="/materias/">Matérias</a><a href="/professores/">Professores</a><a href="/sobre/">Sobre</a><a href="/conta/">Conta</a><button type="button" class="installbtn" data-install hidden>⬇ Instalar</button></nav></header>
+<div class="install-help" data-install-help hidden role="dialog" aria-label="Como instalar o Por Dentro da Escola">
+<p><b>Instalar na tela inicial</b> — abre como aplicativo, com ícone e atalhos, e o essencial funciona sem internet.</p>
+<p data-install-steps></p>
+<button type="button" class="toolbtn" data-install-close>Entendi</button></div>
 <main id="conteudo"><section class="hero"><p class="eyebrow">✦ Aula no quadro, sem enrolação</p>
 <h1>Todas as matérias,<br><em>explicadas de perto.</em></h1>
 <p>O professor chega na sala, faz a pergunta inicial e apresenta o conteúdo. Depois o quadro negro em giz mostra cada elemento, com zoom no que é pequeno demais.</p>
@@ -27,8 +36,41 @@
 </section>
 <section class="tools" aria-label="Busca e seu progresso">
 <div class="searchbox"><label for="busca">🔎 Buscar matéria, tema ou professor</label>
-<input id="busca" type="search" data-search placeholder="Ex.: fotossíntese, fração, Profa. Júlia" autocomplete="off">
+<input id="busca" type="search" data-search placeholder="Ex.: fotossíntese, fração, Profa. Júlia" autocomplete="off" aria-describedby="busca-dica">
+<p class="note" id="busca-dica">Sugestões aparecem enquanto você digita — ou toque numa destas:</p>
+<div class="suggest" role="group" aria-label="Buscas sugeridas">
+<button type="button" data-suggest="fotossíntese">🌿 Fotossíntese</button>
+<button type="button" data-suggest="porcentagem">π Porcentagem</button>
+<button type="button" data-suggest="sujeito e predicado">📖 Sujeito e predicado</button>
+<button type="button" data-suggest="tabela periódica">⚗️ Tabela periódica</button>
+<button type="button" data-suggest="Profa. Júlia">👩‍🏫 Profa. Júlia</button>
+</div>
 <ul class="results" data-search-results aria-live="polite"></ul></div>
+<div class="progresso"><b>🔔 Lembrete da aula do dia</b>
+<p data-reminder-today>De segunda a sexta tem aula: Fundamental de manhã, Ensino Médio à tarde.</p>
+<div class="toolrow">
+<label for="lembrete-turno"><b>Turno</b></label>
+<select id="lembrete-turno" class="field" data-reminder-shift style="width:auto">
+<option value="07:30">☀ Fundamental — manhã (7h30)</option>
+<option value="13:30">◐ Ensino Médio — tarde (13h30)</option>
+</select>
+<label for="lembrete-hora"><b>Horário</b></label>
+<input id="lembrete-hora" type="time" class="field" data-reminder-time value="07:30" style="width:auto">
+</div>
+<fieldset style="border:0;margin-top:10px"><legend><b>Dias do lembrete</b></legend>
+<div class="suggest" role="group" aria-label="Dias da semana do lembrete">
+<label class="daycheck"><input type="checkbox" data-reminder-day value="1" checked> Seg</label>
+<label class="daycheck"><input type="checkbox" data-reminder-day value="2" checked> Ter</label>
+<label class="daycheck"><input type="checkbox" data-reminder-day value="3" checked> Qua</label>
+<label class="daycheck"><input type="checkbox" data-reminder-day value="4" checked> Qui</label>
+<label class="daycheck"><input type="checkbox" data-reminder-day value="5" checked> Sex</label>
+</div></fieldset>
+<div class="toolrow">
+<button type="button" class="toolbtn" data-reminder-on>🔔 Ativar lembrete neste aparelho</button>
+<button type="button" class="toolbtn" data-reminder-ics>📅 Baixar lembrete no calendário</button>
+<button type="button" class="toolbtn" data-reminder-off hidden>Desativar</button>
+</div>
+<p class="note" data-reminder-status role="status" aria-live="polite">O lembrete do aparelho avisa aqui quando o site/app está aberto; para avisar mesmo fechado, baixe o lembrete no calendário do celular (segunda a sexta, no horário escolhido).</p></div>
 <div class="toolrow">
 <a class="toolbtn" href="/#aulas-da-semana">▶ Aula da semana</a><a class="toolbtn" href="/professor/">👩‍🏫 Painel do professor</a><a class="toolbtn" href="/sala/">🏆 Jogo de equipes</a><a class="toolbtn" href="/mapa/">🗺 Mapa do app</a>
 <a class="toolbtn" data-continue hidden href="/">↩ Continuar de onde parei</a>
@@ -154,4 +196,4 @@
 </main></div><footer><p><b>Por Dentro da Escola</b> — aula no quadro, sem enrolação. Fundamental de manhã, Ensino Médio à tarde, compilado no fim de semana.</p>
 <p>Professores e imagens gerados com IA e revisados antes de publicar. Conteúdo alinhado à BNCC; na sua escola, a ordem dos temas pode mudar.</p>
 <p><a href="/acessibilidade/">Acessibilidade</a> · <a href="/sobre/">Sobre o projeto</a> · <a href="https://www.youtube.com/@escola.pordentro">YouTube @escola.pordentro</a></p></footer>
-<script src="/assets/v5.js?v=6.4" defer></script></body></html>
+<script src="/assets/v5.js?v=6.5" defer></script></body></html>
