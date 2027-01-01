@@ -717,7 +717,7 @@ if(game){
     join.addEventListener('click',function(){
       var code=document.getElementById('join-code').value.trim().toUpperCase();
       var nick=document.getElementById('join-nick').value.trim();
-      if(code.length<4||!nick){setStatus('Preencha o código da sala e um apelido.');return;}
+      if(code.length!==6||!nick){setStatus('Confira: o código tem 6 letras e números, e falta um apelido.');return;}
       var err=nickOk(nick);if(err){setStatus(err);return;}
       if(kickedFrom[code]){setStatus('Você foi removido desta sala e não pode voltar a ela.');return;}
       connect(code,'aluno',nick);
@@ -913,3 +913,6 @@ document.querySelectorAll('[data-audience]').forEach(function(btn){
 })();
 
 })();
+
+/* banner offline + clique duplo */
+(function(){function b(){var e=document.querySelector('[data-offline-banner]');if(!navigator.onLine){if(!e){e=document.createElement('p');e.setAttribute('data-offline-banner','');e.setAttribute('role','status');e.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:99;background:#17211b;color:#fff;padding:14px;border-radius:14px;font-weight:700';e.textContent='Sem internet agora. O que você já abriu continua aqui; suas respostas ficam salvas neste aparelho.';document.body.appendChild(e);}}else if(e){e.remove();}}window.addEventListener('offline',b);window.addEventListener('online',b);b();document.addEventListener('click',function(ev){var t=ev.target.closest('button');if(!t||t.disabled)return;if(t.dataset.busy){ev.preventDefault();ev.stopPropagation();return;}t.dataset.busy='1';setTimeout(function(){delete t.dataset.busy;},1200);},true);})();

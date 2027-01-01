@@ -179,3 +179,9 @@ body.projection .box h1{font-size:64px}body.projection .box h2{font-size:40px}
 .opt input[type=radio]{width:22px;height:22px;flex:none;accent-color:var(--primary,#14532d)}
 .box p a,.box dd a{display:inline-flex;align-items:center;min-height:44px}
 .unit p a,.week p a{display:inline-flex;align-items:center;min-height:44px}
+
+body.projection .gabarito,body.projection .roteiro{display:none!important}
+.crumb a{min-height:44px;display:inline-flex;align-items:center}
+input.sr-only:focus-visible+label, label.toolbtn:focus-within{outline:3px solid var(--focus);outline-offset:3px}
+[data-room-qr]{background:#fff;padding:16px;border-radius:12px}
+@media(max-width:380px){.grid{grid-template-columns:1fr}}
