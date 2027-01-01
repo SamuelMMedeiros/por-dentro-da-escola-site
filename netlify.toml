@@ -29,106 +29,106 @@
     Cache-Control = "public, max-age=604800"
 [[redirects]]
   from = "/assets/icon-192.png"
-  to = "/.netlify/functions/icones?nome=icon-192.png"
+  to = "/.netlify/functions/icon-192"
   status = 200
   force = true
 [[redirects]]
   from = "/assets/icon-512.png"
-  to = "/.netlify/functions/icones?nome=icon-512.png"
+  to = "/.netlify/functions/icon-512"
   status = 200
   force = true
 [[redirects]]
   from = "/assets/icon-maskable-192.png"
-  to = "/.netlify/functions/icones?nome=icon-maskable-192.png"
+  to = "/.netlify/functions/icon-maskable-192"
   status = 200
   force = true
 [[redirects]]
   from = "/assets/icon-maskable-512.png"
-  to = "/.netlify/functions/icones?nome=icon-maskable-512.png"
+  to = "/.netlify/functions/icon-maskable-512"
   status = 200
   force = true
 [[redirects]]
   from = "/assets/apple-touch-icon.png"
-  to = "/.netlify/functions/icones?nome=apple-touch-icon.png"
+  to = "/.netlify/functions/apple-touch-icon"
   status = 200
   force = true
 [[redirects]]
   from = "/assets/og-escola.png"
-  to = "/.netlify/functions/icones?nome=og-escola.png"
+  to = "/.netlify/functions/og-escola"
   status = 200
   force = true
 [[redirects]]
   from = "/assets/og-portugues.png"
-  to = "/.netlify/functions/icones?nome=og-portugues.png"
+  to = "/.netlify/functions/og-portugues"
   status = 200
   force = true
 [[redirects]]
   from = "/assets/og-matematica.png"
-  to = "/.netlify/functions/icones?nome=og-matematica.png"
+  to = "/.netlify/functions/og-matematica"
   status = 200
   force = true
 [[redirects]]
   from = "/assets/og-ingles.png"
-  to = "/.netlify/functions/icones?nome=og-ingles.png"
+  to = "/.netlify/functions/og-ingles"
   status = 200
   force = true
 [[redirects]]
   from = "/assets/og-arte.png"
-  to = "/.netlify/functions/icones?nome=og-arte.png"
+  to = "/.netlify/functions/og-arte"
   status = 200
   force = true
 [[redirects]]
   from = "/assets/og-educacao-fisica.png"
-  to = "/.netlify/functions/icones?nome=og-educacao-fisica.png"
+  to = "/.netlify/functions/og-educacao-fisica"
   status = 200
   force = true
 [[redirects]]
   from = "/assets/og-computacao.png"
-  to = "/.netlify/functions/icones?nome=og-computacao.png"
+  to = "/.netlify/functions/og-computacao"
   status = 200
   force = true
 [[redirects]]
   from = "/assets/og-ciencias.png"
-  to = "/.netlify/functions/icones?nome=og-ciencias.png"
+  to = "/.netlify/functions/og-ciencias"
   status = 200
   force = true
 [[redirects]]
   from = "/assets/og-biologia.png"
-  to = "/.netlify/functions/icones?nome=og-biologia.png"
+  to = "/.netlify/functions/og-biologia"
   status = 200
   force = true
 [[redirects]]
   from = "/assets/og-fisica.png"
-  to = "/.netlify/functions/icones?nome=og-fisica.png"
+  to = "/.netlify/functions/og-fisica"
   status = 200
   force = true
 [[redirects]]
   from = "/assets/og-quimica.png"
-  to = "/.netlify/functions/icones?nome=og-quimica.png"
+  to = "/.netlify/functions/og-quimica"
   status = 200
   force = true
 [[redirects]]
   from = "/assets/og-historia.png"
-  to = "/.netlify/functions/icones?nome=og-historia.png"
+  to = "/.netlify/functions/og-historia"
   status = 200
   force = true
 [[redirects]]
   from = "/assets/og-geografia.png"
-  to = "/.netlify/functions/icones?nome=og-geografia.png"
+  to = "/.netlify/functions/og-geografia"
   status = 200
   force = true
 [[redirects]]
   from = "/assets/og-filosofia.png"
-  to = "/.netlify/functions/icones?nome=og-filosofia.png"
+  to = "/.netlify/functions/og-filosofia"
   status = 200
   force = true
 [[redirects]]
   from = "/assets/og-sociologia.png"
-  to = "/.netlify/functions/icones?nome=og-sociologia.png"
+  to = "/.netlify/functions/og-sociologia"
   status = 200
   force = true
 [[redirects]]
   from = "/assets/og-ensino-religioso.png"
-  to = "/.netlify/functions/icones?nome=og-ensino-religioso.png"
+  to = "/.netlify/functions/og-ensino-religioso"
   status = 200
   force = true
